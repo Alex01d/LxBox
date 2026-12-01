@@ -55,6 +55,27 @@ void main() {
     expect(reported, isEmpty);
   });
 
+  test('core teardown keeps reporting errors without raising the counter', () {
+    AppLog.I.markErrorsSeen();
+    AppLog.I.coreTeardown = true;
+
+    AppLog.I.error('connection closed', source: DebugSource.core);
+    AppLog.I.logBatch(
+      ['ERROR stream closed'],
+      (_) => DebugLevel.error,
+      source: DebugSource.core,
+    );
+    AppLog.I.error('already captured',
+        source: DebugSource.core, alreadyReported: true);
+
+    expect(reported, [
+      ('connection closed', DebugSource.core),
+      ('ERROR stream closed', DebugSource.core),
+    ]);
+    expect(AppLog.I.errorsSinceSeen, 0);
+    expect(AppLog.I.entriesForSource(DebugSource.core), hasLength(3));
+  });
+
   test('already reported error stays in AppLog but is not reported again', () {
     AppLog.I.error('Uncaught async: boom', alreadyReported: true);
 

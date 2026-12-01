@@ -24,6 +24,8 @@ What Android has and iOS hides is in [IOS_DISABLED_FEATURES.md](IOS_DISABLED_FEA
 | F3 | Direction Interval `abc` saves. Start then fails: `outbounds[22].interval: time: invalid duration "abc"` | Shared. `direction_edit_screen.dart:354 _save` does not validate | §716 |
 | F30 | After an update to core `v1.14.4-lx.33`, Start fails: `decode config: lx.quic_sniff_decoy: lx.quic_sniff_decoy must be an object: {mode, outbound_type, detour_type, send}`. The config saved by the lx.32 build still holds `"quic_sniff_decoy": "detour"`, and launch does not rebuild it. The core reject guard does not help, since the error names no node. ↻ (Rebuild config + connect) fixes it. Seen on Simulator, installing `38318903` over the build of 2026-11-07, and on Pavel's iPhone at 18:18:54 on 2026-11-09 after the TestFlight update to build 3 | Shared. Launch decides staleness by file times only, `config_dirty_check.dart`, and nothing reacts to a new template or core. Release v2.25.20 writes the old form by default, so an Android update to lx.33 should fail the same way. Android not run. Pavel, 2026-11-09: no fix on `ios-app` and no report for now, take the upstream fix in a later merge | Sync with `develop`, 2026-11-09 |
 
+The 2026-12-01 sync includes the Android version-marker fix from §768. Swift does not yet implement `isConfigFromOtherVersion` or `takeStartAfterRebuild`; their shared wrappers return `false` when unavailable. F30 therefore remains open on iOS, with ↻ Rebuild config + connect as the workaround.
+
 ## Gets in the way
 
 | # | What happens | Cause | Found |

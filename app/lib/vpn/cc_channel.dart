@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonDecode, jsonEncode;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../services/app_log.dart';
 import 'platform_channels.dart';
 import '../services/selector_info.dart'; // §251 — fold «селектор (выбор)»
 import '../services/diagnostics/connection_test.dart';
+import '../services/diagnostics/stun_test.dart';
 import 'cc_openconnect.dart';
 
 export 'cc_openconnect.dart';
@@ -16,6 +18,8 @@ part 'cc_channel/models_tailscale.dart';
 part 'cc_channel/models_status.dart';
 part 'cc_channel/models_traffic.dart';
 part 'cc_channel/models_probe.dart';
+part 'cc_channel/chain_hop.dart';
+part 'cc_channel/models_outbound_config.dart';
 
 /// §122 Фаза 1a — Dart-клиент нативного libbox `CommandClient`-канала
 /// (`BoxCommandClient.kt`, Фаза 0). Замена `ClashApiClient` (HTTP-петли).
@@ -60,6 +64,9 @@ class CcChannel {
   static const EventChannel _connectionTestChannel = EventChannel(
     PlatformChannels.ccConnectionTest,
   ); // §687
+  static const EventChannel _stunTestChannel = EventChannel(
+    PlatformChannels.ccStunTest,
+  ); // §774
   static const EventChannel _openConnectChannel = EventChannel(
     PlatformChannels.ccOpenConnect,
   ); // §654
@@ -89,17 +96,33 @@ class CcChannel {
   late final Stream<List<CcOutbound>> _outboundsStream =
       _sharedStream<List<CcOutbound>>(
         _outboundsChannel,
-        (e) => _asList(e).map((m) => CcOutbound.fromMap(_asMap(m))).toList(),
+        (e) => _withoutHopsRemembered(
+            _asList(e).map((m) => CcOutbound.fromMap(_asMap(m))).toList()),
       );
+  // §761 — хопы цепочек (`chain-hop`) скрываются по типу во всех точках
+  // декодирования узлов и групп.
   late final Stream<List<CcGroup>> _groupsStream = _sharedStream<List<CcGroup>>(
     _groupsChannel,
-    (e) => _asList(e).map((m) => CcGroup.fromMap(_asMap(m))).toList(),
+    (e) => groupsWithoutChainHops(
+        _asList(e).map((m) => CcGroup.fromMap(_asMap(m))).toList()),
   );
   late final Stream<List<CcConnection>> _connectionsStream =
       _sharedStream<List<CcConnection>>(
         _connectionsChannel,
-        (e) => _asList(e).map((m) => CcConnection.fromMap(_asMap(m))).toList(),
+        (e) => _asList(e)
+            .map((m) => CcConnection.fromMap(
+                connectionMapWithoutChainHops(_asMap(m), _chainHopTags)))
+            .toList(),
       );
+
+  /// §761 — теги хопов из последнего снимка узлов: у соединения в
+  /// `chains`/`detours` только теги, тип узнаётся отсюда.
+  Set<String> _chainHopTags = const {};
+
+  List<CcOutbound> _withoutHopsRemembered(List<CcOutbound> list) {
+    _chainHopTags = chainHopTagsOf(list);
+    return withoutChainHops(list);
+  }
   // §180 — DNS-журнал (SPEC 018). Батч событий списком (EventEmitter native).
   late final Stream<List<CcDnsQuery>> _dnsQueriesStream =
       _sharedStream<List<CcDnsQuery>>(
@@ -171,6 +194,25 @@ class CcChannel {
 
   /// §687 — поток событий [startConnectionTest]. Слушать до старта.
   Stream<ConnectionTestEvent> get connectionTest => _connectionTestStream;
+
+  late final Stream<Map<String, dynamic>> _stunEvents = _stunTestChannel
+      .receiveBroadcastStream()
+      .expand((e) => [
+            for (final m in e is List ? e : [e])
+              if (m is Map) _asMap(m),
+          ])
+      .asBroadcastStream();
+
+  /// §774 — фазы идущей STUN-проверки ([stunTest] / [probeStunTest]).
+  late final Stream<StunProgress> stunProgress = _stunEvents
+      .where((m) => m['event'] != 'stage')
+      .map(StunProgress.fromMap);
+
+  /// §774 — этапы STUN-проверки по правилам маршрутизации (ядро lx.42+, пустой
+  /// тег): как у теста соединения, тот же id сначала идёт, потом с итогом.
+  late final Stream<TestStage> stunStages = _stunEvents
+      .where((m) => m['event'] == 'stage')
+      .map(TestStage.fromMap);
 
   /// §122 — shared-стрим с КЭШЕМ последнего снапшота.
   ///
@@ -617,13 +659,21 @@ class CcChannel {
     String packageName = '',
     ConnectionTestDepth depth = ConnectionTestDepth.http,
     bool fresh = false,
+    String userAgent = '',
+    int maxBytes = 0,
+    List<List<String>> headers = const [],
   }) async {
     try {
       final ok = await _methods.invokeMethod<bool>(_CcMethods.ccStartConnectionTest, {
+        'headers': headers,
         'link': link,
         'package_name': packageName,
         'depth': depth.wire,
         'fresh': fresh,
+        // §769 — ответ теста показывается в блоке Response: тот же UA, что
+        // у диагностики узла, и тот же кламп тела. 0 — дефолт ядра.
+        'user_agent': userAgent,
+        'max_bytes': maxBytes,
       });
       return ok == true;
     } on PlatformException {
@@ -634,6 +684,49 @@ class CcChannel {
   }
 
   Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
+
+  /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
+  /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
+  /// [stunProgress]. Провал — [StunResult.error].
+  Future<StunResult> stunTest({
+    required String server,
+    String tag = '',
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccStunTest,
+        {'server': server, 'tag': tag, 'timeoutMs': timeout.inMilliseconds},
+      );
+      return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+    } on PlatformException catch (e) {
+      return StunResult(error: e.message ?? e.code);
+    } on MissingPluginException {
+      return const StunResult(error: 'not connected');
+    }
+  }
+
+  /// §774 — то же через узел probe-сессии прогона [runId].
+  Future<StunResult> probeStunTest(
+    String tag, {
+    required int runId,
+    required String server,
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+      _CcMethods.probeStunTest,
+      {
+        'runId': runId,
+        'server': server,
+        'tag': tag,
+        'timeoutMs': timeout.inMilliseconds,
+      },
+    );
+    return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+  }
+
+  /// §774 — отмена идущей STUN-проверки (любой ветки).
+  Future<void> stopStunTest() => _invoke(_CcMethods.ccStopStunTest);
 
   Future<String?> _invokeError(String method, Map<String, Object> args) async {
     try {
@@ -681,14 +774,29 @@ class CcChannel {
     // слот. Дедлайн = таймаут замера + запас; истёк — узел получает ошибку,
     // а в лог идёт строка. Сам вызов в ядре не трогаем: `cancelPing` рвёт
     // общий pingClient вместе с чужими замерами.
+    return _urlTestWithReplyDeadline(
+      tag,
+      timeoutMs,
+      _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccUrlTestOutbound,
+        {'tag': tag, 'link': link, 'timeoutMs': timeoutMs},
+      ),
+    );
+  }
+
+  /// §731 — ждёт ответ замера не дольше «таймаут замера + [urlTestReplyGrace]»
+  /// (при `timeoutMs == 0` — [_urlTestCoreDefaultMs] + запас). Общий для
+  /// боевого замера и замера probe-сессии.
+  Future<CcDelayResult> _urlTestWithReplyDeadline(
+    String tag,
+    int timeoutMs,
+    Future<Map<dynamic, dynamic>?> reply,
+  ) async {
     final budget = Duration(
             milliseconds: timeoutMs > 0 ? timeoutMs : _urlTestCoreDefaultMs) +
         urlTestReplyGrace;
     try {
-      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
-        _CcMethods.ccUrlTestOutbound,
-        {'tag': tag, 'link': link, 'timeoutMs': timeoutMs},
-      ).timeout(budget);
+      final r = await reply.timeout(budget);
       return CcDelayResult.fromMap(_asMap(r ?? const {}));
     } on TimeoutException {
       AppLog.I.warning('URLTest $tag: no reply from core in '
@@ -741,12 +849,19 @@ class CcChannel {
     required int runId,
     String link = '',
     int timeoutMs = 0,
-  }) async {
-    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
-      _CcMethods.probeUrlTest,
-      {'runId': runId, 'tag': tag, 'link': link, 'timeoutMs': timeoutMs},
+  }) {
+    // §731 — тот же страховочный дедлайн, что у [urlTestOutbound]: замер с
+    // TLS fragment ядро держит, пока узел не подтвердит данные, мимо таймаута
+    // замера; без дедлайна такой узел навсегда занимал слот пула пробы, и
+    // тест подписки вставал. Вызов в ядре гасит `probeStop` в конце батча.
+    return _urlTestWithReplyDeadline(
+      tag,
+      timeoutMs,
+      _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.probeUrlTest,
+        {'runId': runId, 'tag': tag, 'link': link, 'timeoutMs': timeoutMs},
+      ),
     );
-    return CcDelayResult.fromMap(_asMap(r ?? const {}));
   }
 
   /// §669 — обрыв начатых замеров прогона [runId] (как [cancelPing] §175:
@@ -764,6 +879,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.probeGetUrl,
@@ -774,6 +890,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));
@@ -800,6 +917,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.ccGetUrlViaOutbound,
@@ -809,6 +927,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));
@@ -829,7 +948,8 @@ class CcChannel {
   Future<List<CcGroup>?> getGroups() async {
     final r = await _methods.invokeMethod<List<dynamic>>(_CcMethods.ccGetGroups);
     if (r == null) return null;
-    return r.map((m) => CcGroup.fromMap(_asMap(m))).toList();
+    return groupsWithoutChainHops(
+        r.map((m) => CcGroup.fromMap(_asMap(m))).toList());
   }
 
   /// §535 (ядро SPEC 097) — unary pull плоского списка outbound'ов и
@@ -840,7 +960,8 @@ class CcChannel {
   Future<List<CcOutbound>?> getOutbounds() async {
     final r = await _methods.invokeMethod<List<dynamic>>(_CcMethods.ccGetOutbounds);
     if (r == null) return null;
-    return r.map((m) => CcOutbound.fromMap(_asMap(m))).toList();
+    return _withoutHopsRemembered(
+        r.map((m) => CcOutbound.fromMap(_asMap(m))).toList());
   }
 
   /// §311 — unary снапшот конфига РАБОТАЮЩЕГО ядра (kernel SPEC 036
@@ -863,6 +984,38 @@ class CcChannel {
     }
   }
 
+  /// §761 — конфиг работающего ядра ПОСЛЕ перезаписи (ядро
+  /// v1.14.4-lx.37-rc.2 `GetEffectiveConfig`): хопы цепочек, перехваченный
+  /// `detour`, выровненный MTU, развёрнутый `lx.detour`. Контракт как у
+  /// [getRunningConfig]: `null` = недоступен по любой причине.
+  Future<String?> getEffectiveConfig() async {
+    try {
+      final r =
+          await _methods.invokeMethod<String>(_CcMethods.ccGetEffectiveConfig);
+      return (r == null || r.isEmpty) ? null : r;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// §761 — один узел, группа, endpoint или хоп цепочки таким, каким его
+  /// запустило ядро (`GetOutboundConfig(tag)`, SPEC 165 форка §2.2).
+  /// `null` = нет данных: туннель не поднят, ядро без метода, тег неизвестен
+  /// (`NotFound`). Своего конфига вместо ответа ядра не подставляем.
+  Future<CcOutboundConfig?> getOutboundConfig(String tag) async {
+    try {
+      final r = await _methods.invokeMethod<String>(
+          _CcMethods.ccGetOutboundConfig, {'tag': tag});
+      return CcOutboundConfig.tryParse(r);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// §208/§209 — unary снапшот пула round_robin-группы [tag]. Слоты
   /// `[{slot,tag,delay}]` в фиксированном порядке слота. `delay`==0 → мёртвая/не
   /// измерена.
@@ -871,12 +1024,65 @@ class CcChannel {
   /// поднялся) — НЕ путать с пустым пулом. `[]` = пул пуст (группа не
   /// round_robin / нет данных). Идёт через незасыпающий pingClient (native), так
   /// что в фоне отдаёт данные, а не молчит.
-  Future<List<CcPoolSlot>?> getPool(String tag) async {
-    final r = await _methods.invokeMethod<List<dynamic>>(_CcMethods.ccGetPool, {
+  Future<List<CcPoolSlot>?> getPool(String tag) async =>
+      (await getPoolState(tag))?.slots;
+
+  /// §759 — тот же снапшот вместе с состоянием самовосстановления группы
+  /// (ядро SPEC 138: сдвинутые ключи, «проблемы в адресе», заморозка; у слота
+  /// — карантин и счётчики). Контракт `null` / пустой пул — как у [getPool].
+  /// Нативная часть на ядре без `GetPoolState` отдаёт список слотов — тогда
+  /// состояние нулевое.
+  Future<CcPoolState?> getPoolState(String tag) async {
+    final r = await _methods.invokeMethod<Object?>(_CcMethods.ccGetPool, {
       'tag': tag,
     });
     if (r == null) return null; // клиент недоступен (§209)
-    return r.map((m) => CcPoolSlot.fromMap(_asMap(m))).toList();
+    return CcPoolState.fromWire(r);
+  }
+
+  /// §762 (ядро SPEC 164) — статус тестового outbound `impair` [tag]: линия,
+  /// счётчики, под-линии, расписание. JSON ядра без своей модели полей —
+  /// Debug API отдаёт его как есть. `null` — клиент недоступен (туннель не
+  /// поднят); отказ ядра — [PlatformException] с кодом из [CcStatusError].
+  Future<Map<String, dynamic>?> getImpairStatus(String tag) => _impair(
+      _CcMethods.ccGetImpairStatus, {'tag': tag});
+
+  /// §762 — запись расписания без `at` ([entry] — JSON-объект строкой:
+  /// `link_params`, `sublinks` или оба) применяется сейчас, поверх
+  /// расписания. Ответ и ошибки — как у [getImpairStatus].
+  Future<Map<String, dynamic>?> setImpair(String tag, String entry) =>
+      _impair(_CcMethods.ccSetImpair, {'tag': tag, 'entry': entry});
+
+  /// §762 — новое расписание [entries] (пустой список — стоп и линия по
+  /// конфигу); [start] `""` / `now` / `first_use`, [repeat] `""` или
+  /// длительность круга. Значения проверяет ядро.
+  Future<Map<String, dynamic>?> scheduleImpair(
+    String tag,
+    List<Object?> entries, {
+    String start = '',
+    String repeat = '',
+  }) =>
+      _impair(_CcMethods.ccScheduleImpair, {
+        'tag': tag,
+        'entries': jsonEncode(entries),
+        'start': start,
+        'repeat': repeat,
+      });
+
+  Future<Map<String, dynamic>?> _impair(
+      String method, Map<String, Object?> args) async {
+    final String? content;
+    try {
+      content = await _methods.invokeMethod<String>(method, args);
+    } on MissingPluginException {
+      return null; // юнит-тест / native без метода
+    }
+    if (content == null) return null; // клиент недоступен
+    final decoded = jsonDecode(content);
+    if (decoded is! Map) {
+      throw const FormatException('impair status is not a JSON object');
+    }
+    return _asMap(decoded);
   }
 
   /// §312 — unary снапшот состояния DNS-групп (kernel SPEC 035

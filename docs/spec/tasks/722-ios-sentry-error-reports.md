@@ -78,6 +78,7 @@ Made by Pavel on 2026-11-06.
 - `AppLog` gets an `errorReporter` callback. Every new `error` entry calls it with the message and its source, both for single entries and for core batches. Entries loaded from the previous session do not call it.
 - `CrashReporting` sets it when Sentry starts. Each call becomes `Sentry.captureMessage` at level `error`, tagged `log_source` `app` or `core`. Sentry groups equal messages into one issue.
 - The app's own `FlutterError.onError` and `PlatformDispatcher.onError` write to AppLog with `alreadyReported: true`. Sentry has already captured those errors with their stack, so they are not sent twice.
+- Core errors during tunnel teardown still reach this reporter. Their exclusion from the Errors counter does not remove them from the log or reporting; `alreadyReported` still prevents duplicates.
 
 ### Masking
 

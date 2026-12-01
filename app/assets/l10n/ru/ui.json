@@ -51,9 +51,6 @@
       "other": "%1$d снимка · %2$s. Нажмите для просмотра, «Поделиться» — чтобы получить профили pprof."
     }
   },
-  "%1$d · %2$d invalid": {
-    "value": "%1$d · %2$d некорректных"
-  },
   "%1$d/%2$d conns": {
     "value": "%1$d/%2$d соед."
   },
@@ -87,14 +84,6 @@
       "few": "%d настройки приложения",
       "many": "%d настроек приложения",
       "other": "%d настройки приложения"
-    }
-  },
-  "%d apps selected — tap to edit": {
-    "value": {
-      "one": "Выбрано %d приложение — нажмите, чтобы изменить",
-      "few": "Выбрано %d приложения — нажмите, чтобы изменить",
-      "many": "Выбрано %d приложений — нажмите, чтобы изменить",
-      "other": "Выбрано %d приложения — нажмите, чтобы изменить"
     }
   },
   "%d chained": {
@@ -456,17 +445,20 @@
       "other": "%d системного переключателя VPN"
     }
   },
+  "%s (saved account)": {
+    "value": "%s (сохранённый аккаунт)"
+  },
   "%s link": {
     "value": "Ссылка %s"
   },
   "%s · (optional)": {
     "value": "%s · (необязательно)"
   },
+  "%s: %d ms": {
+    "value": "%s: %d мс"
+  },
   "(optional)": {
     "value": "(необязательно)"
-  },
-  "1 app selected — tap to edit": {
-    "value": "Выбрано 1 приложение — нажмите, чтобы изменить"
   },
   "1 server disabled": {
     "value": "Отключено серверов: 1"
@@ -610,6 +602,9 @@
   "Add address": {
     "value": "Добавить адрес"
   },
+  "Adding servers": {
+    "value": "Добавление серверов"
+  },
   "Android identifies these apps by one UID. Routing rules and Tunnel apps apply to all of them at once.": {
     "value": "Android различает эти приложения по одному UID. Правила маршрутизации и Tunnel apps действуют на все сразу."
   },
@@ -618,6 +613,15 @@
   },
   "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
     "value": "Отвечать на AAAA-запросы (IPv6) локально, чтобы совпавший трафик шёл по IPv4."
+  },
+  "By using WARP you agree to the %s.": {
+    "value": "Используя WARP, вы соглашаетесь с %s."
+  },
+  "Bypassed a network restriction.": {
+    "value": "Ограничение сети обойдено."
+  },
+  "Cloudflare terms": {
+    "value": "условиями Cloudflare"
   },
   "DNS & RESOLVE": {
     "value": "DNS И РЕЗОЛВ"
@@ -776,12 +780,6 @@
   "AND": {
     "value": "И"
   },
-  "AND with match. Transport (L4) and L7 sniff.": {
-    "value": "AND с match-условиями. Транспорт (L4) и L7-сниффинг."
-  },
-  "AND. Which interface the packet came in on.": {
-    "value": "AND. Через какой интерфейс пришёл пакет."
-  },
   "About": {
     "value": "О приложении"
   },
@@ -793,6 +791,9 @@
   },
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
+  },
+  "Get free WARP servers": {
+    "value": "Получить бесплатные серверы WARP"
   },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "Ассистенты Android смогут управлять VPN, проверять сеть и читать настройки маршрутизации (Android 16+)"
@@ -854,12 +855,6 @@
   "Fixed IP": {
     "value": "Фиксированный IP"
   },
-  "Go RE2, matched anywhere in the domain, e.g. %s": {
-    "value": "Go RE2, совпадение в любом месте домена, например %s"
-  },
-  "Go RE2, matched anywhere in the package name, e.g. %s": {
-    "value": "Go RE2, совпадение в любом месте имени пакета, например %s"
-  },
   "How domains matched by this rule are resolved.": {
     "value": "Как резолвятся домены, совпавшие с этим правилом."
   },
@@ -884,14 +879,41 @@
   "Non-negative integer": {
     "value": "Неотрицательное целое число"
   },
+  "Not ready": {
+    "value": "Не готово"
+  },
+  "Not ready: couldn't register with Cloudflare": {
+    "value": "Не готово: не удалось зарегистрироваться в Cloudflare"
+  },
+  "Not ready: no working WARP server on this network": {
+    "value": "Не готово: в этой сети нет рабочего сервера WARP"
+  },
+  "Not ready: turn the VPN off to test servers": {
+    "value": "Не готово: для проверки серверов выключите VPN"
+  },
   "One address per line, IPv4 or IPv6.": {
     "value": "По адресу на строку, IPv4 или IPv6."
   },
   "Owner": {
     "value": "Владелец"
   },
-  "Package name regex": {
-    "value": "Regex имени пакета"
+  "Partly ready": {
+    "value": "Готово частично"
+  },
+  "Ready": {
+    "value": "Готово"
+  },
+  "Registering MASQUE account": {
+    "value": "Регистрация аккаунта MASQUE"
+  },
+  "Registering WireGuard account": {
+    "value": "Регистрация аккаунта WireGuard"
+  },
+  "Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer.": {
+    "value": "Регистрирует устройство в Cloudflare, проверяет серверы WARP в этой сети и добавляет те, что отвечают."
+  },
+  "Registration is blocked on this network. WARP itself may still work — add a WARP server from another device.": {
+    "value": "Регистрация в этой сети заблокирована. Сам WARP может работать — добавьте сервер WARP с другого устройства."
   },
   "Relay": {
     "value": "Звено"
@@ -909,6 +931,18 @@
   },
   "Tap a node to rename it.": {
     "value": "Нажмите на узел, чтобы переименовать его."
+  },
+  "Testing candidates": {
+    "value": "Проверка кандидатов"
+  },
+  "Try again": {
+    "value": "Повторить"
+  },
+  "Try again (%s)": {
+    "value": "Повторить (%s)"
+  },
+  "Try another network, or add your own servers.": {
+    "value": "Попробуйте другую сеть или добавьте свои серверы."
   },
   "Used when the rule resolves before routing.": {
     "value": "Действуют, когда правило резолвит до маршрутизации."
@@ -1113,9 +1147,6 @@
   "Any app on this device will be able to control the VPN via broadcast commands while this is on. Only turn it on if you use Tasker / Macrodroid and understand the implications.": {
     "value": "Пока эта настройка включена, любое приложение на устройстве сможет управлять VPN через broadcast-команды. Включайте, только если пользуетесь Tasker / MacroDroid и понимаете последствия."
   },
-  "Any — tap Edit to filter by network / L7 protocol": {
-    "value": "Любой — нажмите «Изменить», чтобы фильтровать по сети / L7-протоколу"
-  },
   "Anyone who gets this link can use the key. Copy it only to move the node to your own device.": {
     "value": "Кто получит эту ссылку, сможет воспользоваться ключом. Копируйте её, только чтобы перенести узел на своё устройство."
   },
@@ -1229,8 +1260,16 @@
       "other": "%2$d из %1$d узла"
     }
   },
-  "Node budget in App settings": {
-    "value": "Бюджет узлов — в настройках приложения"
+  "Showing %2$d of %1$d nodes: the node budget (%3$d) is shared by all subscriptions": {
+    "value": {
+      "one": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок",
+      "few": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "many": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "other": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок"
+    }
+  },
+  "No nodes shown: manual servers use the whole node budget (%d)": {
+    "value": "Узлы не показаны: весь бюджет узлов (%d) заняли ручные серверы"
   },
   "Budget used by manual servers": {
     "value": "Бюджет занят ручными серверами"
@@ -1300,9 +1339,6 @@
   },
   "Binary profiles (.pb): go tool pprof file.pb\nHeap inuse_space: go tool pprof -inuse_space heap-*.pb": {
     "value": "Бинарные профили (.pb): go tool pprof file.pb\nHeap inuse_space: go tool pprof -inuse_space heap-*.pb"
-  },
-  "Bind to this device (reserved)": {
-    "value": "Привязать к этому устройству (reserved)"
   },
   "Blocked — Android may throttle the VPN service. Tap to allow.": {
     "value": "Заблокированы — Android может ограничивать VPN-сервис. Нажмите, чтобы разрешить."
@@ -1489,6 +1525,39 @@
   },
   "Pinned fingerprint": {
     "value": "Закреплённый отпечаток"
+  },
+  "Fetch from server": {
+    "value": "Получить с сервера"
+  },
+  "Pin this certificate?": {
+    "value": "Закрепить этот сертификат?"
+  },
+  "Issued to": {
+    "value": "Кому выдан"
+  },
+  "Issued by": {
+    "value": "Кем выдан"
+  },
+  "Valid until": {
+    "value": "Действует до"
+  },
+  "Fingerprint": {
+    "value": "Отпечаток"
+  },
+  "Use": {
+    "value": "Использовать"
+  },
+  "Enter the server address first": {
+    "value": "Сначала укажите адрес сервера"
+  },
+  "No response from the server": {
+    "value": "Сервер не отвечает"
+  },
+  "No TLS on this address": {
+    "value": "По этому адресу нет TLS"
+  },
+  "Could not get the certificate": {
+    "value": "Не удалось получить сертификат"
   },
   "Reconnect timeout": {
     "value": "Время переподключения"
@@ -1863,6 +1932,15 @@
   },
   "Connected": {
     "value": "Подключено"
+  },
+  "Connected · since %s": {
+    "value": "Подключено · с %s"
+  },
+  "Transport": {
+    "value": "Транспорт"
+  },
+  "MTU": {
+    "value": "MTU"
   },
   "Connected to %s from inside the tunnel": {
     "value": "Соединение изнутри туннеля — с %s"
@@ -2363,9 +2441,6 @@
   "Don't use detour servers": {
     "value": "Не использовать detour-серверы"
   },
-  "Done": {
-    "value": "Готово"
-  },
   "Download": {
     "value": "Загрузка"
   },
@@ -2633,8 +2708,8 @@
   "Fallback for unmatched traffic (route.final)": {
     "value": "Куда идёт несовпавший трафик (route.final)"
   },
-  "Fastest": {
-    "value": "Самый быстрый"
+  "fastest node": {
+    "value": "fastest node"
   },
   "fetching subscriptions…": {
     "value": "загрузка подписок…"
@@ -2656,6 +2731,36 @@
   },
   "Magnifier": {
     "value": "Лупа"
+  },
+  "Undo": {
+    "value": "Отменить"
+  },
+  "Redo": {
+    "value": "Повторить"
+  },
+  "Go to line": {
+    "value": "Перейти к строке"
+  },
+  "Go": {
+    "value": "Перейти"
+  },
+  "Replace with clipboard": {
+    "value": "Заменить из буфера"
+  },
+  "Line numbers": {
+    "value": "Номера строк"
+  },
+  "Text size": {
+    "value": "Размер текста"
+  },
+  "Smaller text": {
+    "value": "Мельче"
+  },
+  "Larger text": {
+    "value": "Крупнее"
+  },
+  "Lock editing": {
+    "value": "Запретить правку"
   },
   "Imported: %s": {
     "value": "Импортировано: %s"
@@ -2860,6 +2965,9 @@
   "Haptic feedback": {
     "value": "Виброотклик"
   },
+  "Headers (%s)": {
+    "value": "Заголовки (%s)"
+  },
   "Headers copied": {
     "value": "Заголовки скопированы"
   },
@@ -2905,8 +3013,11 @@
   "Hides matching nodes from routing. They stay visible, struck through.": {
     "value": "Скрывает подходящие узлы из маршрутизации. Они остаются видимыми, зачёркнутыми."
   },
-  "Hold until failure": {
-    "value": "Держать до отказа"
+  "hold until failure": {
+    "value": "hold until failure"
+  },
+  "priority failover": {
+    "value": "priority failover"
   },
   "Home-screen shortcut": {
     "value": "Ярлык на главном экране"
@@ -2928,9 +3039,6 @@
   },
   "How it works: directions, rules, DNS, detour, recipes": {
     "value": "Как это работает: Направления, правила, DNS, detour, рецепты"
-  },
-  "INBOUND": {
-    "value": "INBOUND"
   },
   "IP": {
     "value": "IP"
@@ -3073,9 +3181,6 @@
         "value": "К сведению"
       }
     }
-  },
-  "Inline": {
-    "value": "Встроенный"
   },
   "Input is empty": {
     "value": "Поле ввода пусто"
@@ -3245,8 +3350,8 @@
   "Link contains a private key": {
     "value": "В ссылке закрытый ключ"
   },
-  "Link: the tag goes into its fragment on save.": {
-    "value": "Ссылка: тег при сохранении попадает в её фрагмент."
+  "Link: saved as is. The tag is stored separately.": {
+    "value": "Ссылка: сохраняется как есть. Тег хранится отдельно."
   },
   "List %d": {
     "value": "Список %d"
@@ -3260,8 +3365,8 @@
   "Load": {
     "value": "Загрузить"
   },
-  "Load balance": {
-    "value": "Балансировка"
+  "load balance pool": {
+    "value": "load balance pool"
   },
   "Load from file": {
     "value": "Загрузить из файла"
@@ -3329,17 +3434,8 @@
   "Managed by presets automatically": {
     "value": "Управляется пресетами автоматически"
   },
-  "Match RFC1918 (10/8, 172.16/12, 192.168/16) + loopback + link-local": {
-    "value": "Совпадает с RFC1918 (10/8, 172.16/12, 192.168/16) + loopback + link-local"
-  },
-  "Match when the packet SOURCE is a private address": {
-    "value": "Совпадает, когда ИСТОЧНИК пакета — приватный адрес"
-  },
   "Matches": {
     "value": "Совпадения"
-  },
-  "Matches when traffic is on a selected network AND matches a selected L7 protocol.": {
-    "value": "Совпадает, когда трафик идёт по выбранной сети И соответствует выбранному L7-протоколу."
   },
   "Measuring…": {
     "value": "Замеряю…"
@@ -3409,9 +3505,6 @@
   },
   "Nearby Wi-Fi permission missing": {
     "value": "Нет разрешения «Устройства Wi-Fi поблизости»"
-  },
-  "NETWORK & PROTOCOL": {
-    "value": "СЕТЬ И ПРОТОКОЛ"
   },
   "Name": {
     "value": "Имя"
@@ -3499,21 +3592,6 @@
   },
   "No Tailscale nodes yet — add one on the Servers screen first": {
     "value": "Узлов Tailscale пока нет — сначала добавьте узел на экране Servers"
-  },
-  "No SSID filter — rule is active on any Wi-Fi network.": {
-    "value": "Фильтра по SSID нет — правило активно в любой сети Wi-Fi."
-  },
-  "Any": {
-    "value": "Любая"
-  },
-  "Cellular": {
-    "value": "Мобильная"
-  },
-  "Metered networks only": {
-    "value": "Только лимитные сети"
-  },
-  "Mobile data and Wi-Fi marked as metered in Android settings": {
-    "value": "Мобильные данные и Wi-Fi, отмеченные как лимитные в настройках Android"
   },
   "metered": {
     "value": "лимитная"
@@ -3692,9 +3770,6 @@
       "other": "Маршрутизация — %d правила"
     }
   },
-  "Select apps…": {
-    "value": "Выбрать приложения…"
-  },
   "Server + %d detours copied": {
     "value": {
       "one": "Сервер + %d detour скопированы",
@@ -3777,6 +3852,9 @@
   },
   "Node — direct detour": {
     "value": "Узел — прямой detour"
+  },
+  "Node — chain %s, position %d": {
+    "value": "Узел — цепочка %s, позиция %d"
   },
   "Node — via \"%1$s\"": {
     "value": "Узел — через \"%1$s\""
@@ -3897,9 +3975,6 @@
   "On update": {
     "value": "При обновлении"
   },
-  "One URL per line — several rule sets in one rule.": {
-    "value": "По одному URL на строку — несколько наборов правил в одном правиле."
-  },
   "One node routes traffic back into its own chain. Tap it to open its source, change or remove its detour, then start again.": {
     "value": "Один узел ведёт трафик обратно в собственную цепочку. Нажмите на него, чтобы открыть источник, измените или уберите его detour, затем запустите снова."
   },
@@ -3908,9 +3983,6 @@
   },
   "One-way": {
     "value": "Одностороннее"
-  },
-  "One-way DPI tricks make no sense on a link that dials through the previous hop.": {
-    "value": "Односторонние приёмы обхода DPI бессмысленны у звена, которое ходит через предыдущий хоп."
   },
   "One-way traffic": {
     "value": "Односторонний трафик"
@@ -4002,9 +4074,6 @@
   "Password (optional)": {
     "value": "Пароль (необязательно)"
   },
-  "Paste": {
-    "value": "Вставить"
-  },
   "Paste JSON": {
     "value": "Вставить JSON"
   },
@@ -4043,9 +4112,6 @@
   },
   "Pay": {
     "value": "Оплатить"
-  },
-  "Per-key overrides": {
-    "value": "Точечные переопределения"
   },
   "Phone → %1$s → %2$s → Internet": {
     "value": "Телефон → %1$s → %2$s → Интернет"
@@ -4158,9 +4224,6 @@
   "Positions %s are empty — remove them: the core rejects a chain with a blank position.": {
     "value": "Позиции %s пусты — уберите их: цепочку с пустой позицией ядро отвергает."
   },
-  "Positions %s have their own detour — it does not apply inside a chain: a link always dials through the previous position. The path is exactly as shown.": {
-    "value": "У позиций %s есть свой detour — внутри цепочки он не действует: звено всегда ходит через предыдущую позицию. Путь ровно такой, как показано."
-  },
   "Preferences, ping options, auto-update, wifi history": {
     "value": "Предпочтения, параметры пинга, автообновление, история Wi-Fi"
   },
@@ -4197,12 +4260,6 @@
   "Presets are not transferable — this app has its own": {
     "value": "Пресеты не переносятся — они есть в самом приложении"
   },
-  "Private IP": {
-    "value": "Приватный IP"
-  },
-  "Private source IP": {
-    "value": "Приватный IP источника"
-  },
   "Probe again": {
     "value": "Замерить снова"
   },
@@ -4232,9 +4289,6 @@
   },
   "Protocol and server details": {
     "value": "Протокол и данные сервера"
-  },
-  "Protocol filter": {
-    "value": "Фильтр протоколов"
   },
   "Proxy link, WireGuard config or outbound JSON": {
     "value": "Proxy-ссылка, конфиг WireGuard или JSON исходящего канала"
@@ -4373,9 +4427,6 @@
   },
   "Reload failed: %s": {
     "value": "Не удалось перезагрузить: %s"
-  },
-  "Remote (.srs)": {
-    "value": "Удалённый (.srs)"
   },
   "Remove": {
     "value": "Убрать"
@@ -4752,9 +4803,6 @@
   "Send x-hwid + device headers on every subscription fetch — for panels with HWID device limits (Remnawave). On by default.": {
     "value": "Отправлять x-hwid и заголовки устройства при каждой загрузке подписки — для панелей с лимитом устройств по HWID (Remnawave). По умолчанию включено."
   },
-  "Sends the Cloudflare client_id. Off for obfuscation (the device binding tends to get blocked).": {
-    "value": "Отправляет client_id Cloudflare. При обфускации отключено — привязку к устройству часто блокируют."
-  },
   "Server": {
     "value": "Сервер"
   },
@@ -5019,9 +5067,6 @@
   },
   "Strict tunnel — all traffic goes through tun.": {
     "value": "Строгий туннель — весь трафик идёт через tun."
-  },
-  "Strip evasion tricks from links": {
-    "value": "Снимать приёмы обхода у звеньев"
   },
   "Subscription": {
     "value": "Подписки",
@@ -5782,9 +5827,6 @@
   "empty = core default": {
     "value": "пусто = значение ядра по умолчанию"
   },
-  "empty = core default (5m); 0s = keep until stop": {
-    "value": "пусто = умолчание ядра (5m); 0s = жить до остановки"
-  },
   "empty = no prefix": {
     "value": "пусто = без префикса"
   },
@@ -5830,11 +5872,17 @@
   "just now": {
     "value": "только что"
   },
-  "keep the fastest server until it fails": {
-    "value": "держит самый быстрый сервер, пока он не откажет"
+  "Keeps the selected node until its check fails, then takes the fastest.": {
+    "value": "Держит выбранный узел, пока проходит его проверка, затем берёт самый быстрый."
   },
-  "kept": {
-    "value": "остаётся"
+  "First alive node in list order. Returns to a higher node once it recovers. Last = reserve.": {
+    "value": "Первый живой узел по порядку списка. Возвращается на узел выше, когда тот оживёт. Последний — резерв."
+  },
+  "order: %s": {
+    "value": "порядок: %s"
+  },
+  "order: %s (+%d more)": {
+    "value": "порядок: %s (ещё +%d)"
   },
   "latency-tested twin of this direction": {
     "value": "двойник этого Направления с тестом задержки"
@@ -5928,8 +5976,8 @@
   "sing-box server preview (read-only)": {
     "value": "превью сервера sing-box (только чтение)"
   },
-  "single best server by latency": {
-    "value": "один лучший сервер по задержке"
+  "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
+    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на tolerance."
   },
   "Selected server": {
     "value": "Выбранный сервер"
@@ -5940,17 +5988,14 @@
   "slot %d": {
     "value": "слот %d"
   },
-  "spread connections across a pool of servers": {
-    "value": "распределяет соединения по пулу серверов"
+  "Connections spread over a pool of the N best nodes.": {
+    "value": "Соединения распределяются по пулу из N лучших узлов."
   },
   "srs": {
     "value": "srs"
   },
   "storage shape (lxbox_settings.json)": {
     "value": "формат хранения (lxbox_settings.json)"
-  },
-  "stripped": {
-    "value": "снимается"
   },
   "taken from member names; empty = no badges. Display only — not sent to the core": {
     "value": "берётся из имён участников; пусто = без значков. Только для вида — в ядро не уходит"
@@ -5972,9 +6017,6 @@
   },
   "used by %s": {
     "value": "используется: %s"
-  },
-  "used in Fastest mode": {
-    "value": "используется в режиме «Самый быстрый»"
   },
   "user rule": {
     "value": "своё правило"
@@ -6932,6 +6974,9 @@
   "Applies when the node is online.": {
     "value": "Применится, когда узел будет в сети."
   },
+  "Applies after VPN restart.": {
+    "value": "Применится после перезапуска VPN."
+  },
   "Signing in with the new key…": {
     "value": "Вход с новым ключом…"
   },
@@ -7028,8 +7073,8 @@
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "Ядро: lx.wg.connected_socket. Сокет туннеля подключается к серверу; неудачная отправка или смена маршрута его отключает, а сервер, сменивший адрес, слышен только после следующего повтора рукопожатия."
   },
-  "Core: lx.mtu_align. A node over a tunnel gets a packet size that fits into it: mtu for WireGuard and MASQUE, the initial packet size for Hysteria2 and TUIC. Values are never raised.": {
-    "value": "Ядро: lx.mtu_align. Узел поверх туннеля получает размер пакета, который в туннель влезает: mtu у WireGuard и MASQUE, начальный размер пакета у Hysteria2 и TUIC. Значения никогда не повышаются."
+  "Core: lx.detour.mtu_align. A node over a tunnel gets a packet size that fits into it: mtu for WireGuard and MASQUE, the initial packet size for Hysteria2 and TUIC. Values are never raised.": {
+    "value": "Ядро: lx.detour.mtu_align. Узел поверх туннеля получает размер пакета, который в туннель влезает: mtu у WireGuard и MASQUE, начальный размер пакета у Hysteria2 и TUIC. Значения никогда не повышаются."
   },
   "Core: lx.masque.idle_timeout. The idle window for MASQUE nodes that have no idle_timeout of their own.": {
     "value": "Ядро: lx.masque.idle_timeout. Окно простоя для узлов MASQUE без собственного idle_timeout."
@@ -7174,5 +7219,371 @@
   },
   "DNS options have no effect: the rule has no condition DNS can see": {
     "value": "DNS-опции не действуют: у правила нет условия, которое видит DNS"
+  },
+  "DNS options are set in the form. This rule can only be edited as JSON.": {
+    "value": "DNS-опции задаются в форме. Это правило можно править только как JSON."
+  },
+  "DNS options do not apply to this rule: it has no condition DNS queries can match, such as domains, apps or a rule set.": {
+    "value": "DNS-опции к этому правилу не применяются: у него нет условия, по которому можно сопоставить DNS-запрос, — доменов, приложений или набора правил."
+  },
+  "%s Discard returns to the form without the JSON changes.": {
+    "value": "%s «Отменить» вернёт к форме без правок JSON."
+  },
+  "A rule set may hold its own ports and processes. To combine it with other conditions by OR, use a rule group.": {
+    "value": "В наборе могут быть свои порты и процессы. Чтобы связать его с другими условиями через «или», используйте группу правил."
+  },
+  "Add current": {
+    "value": "Текущая сеть"
+  },
+  "Apps": {
+    "value": "Приложения"
+  },
+  "BSSID": {
+    "value": "BSSID"
+  },
+  "Choose apps": {
+    "value": "Выбрать приложения"
+  },
+  "Condition": {
+    "value": "Условие"
+  },
+  "Destination / Rule sets": {
+    "value": "Назначение / наборы правил"
+  },
+  "Domain keywords": {
+    "value": "Ключевые слова домена"
+  },
+  "Domain suffixes": {
+    "value": "Суффиксы доменов"
+  },
+  "Domains": {
+    "value": "Домены"
+  },
+  "Empty": {
+    "value": "Пусто"
+  },
+  "IP addresses / CIDR": {
+    "value": "IP-адреса / CIDR"
+  },
+  "Inbound": {
+    "value": "Вход"
+  },
+  "Inbound tags": {
+    "value": "Теги входов"
+  },
+  "Invalid regex: %s": {
+    "value": "Неверная регулярка: %s"
+  },
+  "Keep editing": {
+    "value": "Продолжить правку"
+  },
+  "Leave JSON?": {
+    "value": "Выйти из JSON?"
+  },
+  "Manual download only. Tap ☁ to fetch the rule-set files.": {
+    "value": "Только ручная загрузка. Нажмите ☁, чтобы скачать файлы наборов."
+  },
+  "Metered network": {
+    "value": "Лимитная сеть"
+  },
+  "Network type": {
+    "value": "Тип сети"
+  },
+  "Network types": {
+    "value": "Типы сети"
+  },
+  "Networks": {
+    "value": "Сети"
+  },
+  "No conditions yet.": {
+    "value": "Условий пока нет."
+  },
+  "Not a URL: %s": {
+    "value": "Не URL: %s"
+  },
+  "Not available on this device": {
+    "value": "На этом устройстве не действует"
+  },
+  "Package regex": {
+    "value": "Регулярка пакета"
+  },
+  "Packages": {
+    "value": "Пакеты"
+  },
+  "Path regex": {
+    "value": "Регулярка пути"
+  },
+  "Pick saved": {
+    "value": "Из сохранённых"
+  },
+  "Port ranges": {
+    "value": "Диапазоны портов"
+  },
+  "Ports": {
+    "value": "Порты"
+  },
+  "Private addresses": {
+    "value": "Частные адреса"
+  },
+  "Private source addresses": {
+    "value": "Частные адреса источника"
+  },
+  "Process": {
+    "value": "Процесс"
+  },
+  "Protocols": {
+    "value": "Протоколы"
+  },
+  "Remove %s?": {
+    "value": "Удалить «%s»?"
+  },
+  "Rule %d": {
+    "value": "Правило %d"
+  },
+  "Rule group": {
+    "value": "Группа правил"
+  },
+  "Rule sets": {
+    "value": "Наборы правил"
+  },
+  "Rule sets in this rule: %d": {
+    "value": "Наборов в правиле: %d"
+  },
+  "Rule sets — URL (one per line)": {
+    "value": "Наборы правил — URL (по одному на строку)"
+  },
+  "Source IP addresses / CIDR": {
+    "value": "IP-адреса источника / CIDR"
+  },
+  "Source port": {
+    "value": "Порт источника"
+  },
+  "Source port ranges": {
+    "value": "Диапазоны портов источника"
+  },
+  "Source ports": {
+    "value": "Порты источника"
+  },
+  "The form cannot show this rule.": {
+    "value": "Форма не может показать это правило."
+  },
+  "The rule has no conditions": {
+    "value": "В правиле нет условий"
+  },
+  "What is filled in here will be lost.": {
+    "value": "Заполненное здесь пропадёт."
+  },
+  "all of": {
+    "value": "все из"
+  },
+  "any of": {
+    "value": "любое из"
+  },
+  "quarantine": {
+    "value": "карантин"
+  },
+  "%d conn · %d fail": {
+    "value": "%d соед. · %d отк."
+  },
+  "shifted keys: %d": {
+    "value": "сдвинутых ключей: %d"
+  },
+  "address problems: %d": {
+    "value": "проблем в адресе: %d"
+  },
+  "frozen for %d s": {
+    "value": "заморозка %d с"
+  },
+  "frozen": {
+    "value": "заморозка"
+  },
+  "Effective": {
+    "value": "Действующий"
+  },
+  "Original": {
+    "value": "Исходный"
+  },
+  "No data from the core: the tunnel is not running or the node is not in the running config.": {
+    "value": "Нет данных от ядра: туннель не запущен или узла нет в работающем конфиге."
+  },
+  "Changed by the core": {
+    "value": "Изменено ядром"
+  },
+  "chain %s, position %d": {
+    "value": "цепочка %s, позиция %d"
+  },
+  "rewrite of chain %s, position %d": {
+    "value": "rewrite цепочки %s, позиция %d"
+  },
+  "MTU alignment (%s) under %s": {
+    "value": "выравнивание MTU (%s) под %s"
+  },
+  "\"%s\" at position %d is also inside \"%s\" at the entry — make a copy of \"%s\" without \"%s\" for the entry.": {
+    "value": "«%s» на позиции %d есть и внутри «%s» на входе — сделайте для входа копию «%s» без «%s»."
+  },
+  "\"%s\" is the entry and also inside \"%s\" at position %d — make a copy of \"%s\" without \"%s\" for this position.": {
+    "value": "«%s» стоит на входе и есть внутри «%s» на позиции %d — сделайте для этой позиции копию «%s» без «%s»."
+  },
+  "\"%s\" is at positions %d and %d — make a copy of \"%s\" without \"%s\" for position %d.": {
+    "value": "«%s» есть на позициях %d и %d — сделайте для позиции %6$d копию «%4$s» без «%5$s»."
+  },
+  "The tag \"%s\" is taken by a node or group; the chain needs it for its hop — rename that node.": {
+    "value": "Тег «%s» занят узлом или группой, а цепочке он нужен для хопа — переименуйте этот узел."
+  },
+  "Hop chain \"%s\" is not built": {
+    "value": "Цепочка «%s» не собирается"
+  },
+  "More chains are not built: %d.": {
+    "value": "Не собираются ещё цепочки: %d."
+  },
+  "Open chain": {
+    "value": "Открыть цепочку"
+  },
+  "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
+    "value": "«%s» используется в цепочке «%s» (позиция %d) и в цепочке «%s» (позиция %d) — сделайте копию «%s» (и её узлов; копиям WireGuard нужны другие ключи) для одной из них."
+  },
+  "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.": {
+    "value": "В цепочке «%s» detour узла «%s» на входе ведёт в «%s», который цепочка берёт выше — уберите этот detour или уберите «%s» из цепочки."
+  },
+  "\"%s\" at position %d of chain \"%s\" has a fixed local port (%s) — remove the port from the node, or put a copy of the node without the port at this position.": {
+    "value": "«%s» на позиции %d цепочки «%s» имеет фиксированный локальный порт (%s) — уберите порт у узла или поставьте на эту позицию копию узла без порта."
+  },
+  "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a fixed local port (%s) — remove the port from the node, or use a copy of the node without the port in \"%s\".": {
+    "value": "«%s» внутри «%s» на позиции %d цепочки «%s» имеет фиксированный локальный порт (%s) — уберите порт у узла или используйте в «%6$s» копию узла без порта."
+  },
+  "These changes can't be saved until the error is fixed. Leave without saving?": {
+    "value": "Эти изменения нельзя сохранить, пока не исправлена ошибка. Выйти без сохранения?"
+  },
+  "Node": {
+    "value": "Узел"
+  },
+  "SSL VPN client: Cisco AnyConnect (ocserv), Fortinet, Palo Alto GlobalProtect, Juniper / Pulse Secure.": {
+    "value": "Клиент SSL VPN: Cisco AnyConnect (ocserv), Fortinet, Palo Alto GlobalProtect, Juniper / Pulse Secure."
+  },
+  "Source — the node's original text. Save writes it as is.": {
+    "value": "Source — исходный текст узла. Save записывает его как есть."
+  },
+  "History": {
+    "value": "История"
+  },
+  "Saved result from %s": {
+    "value": "Сохранённый результат от %s"
+  },
+  "Binary body, %s bytes — not shown.": {
+    "value": "Бинарное тело, %s байт — не показано."
+  },
+  "Redirects (%s)": {
+    "value": "Редиректы (%s)"
+  },
+  "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules.": {
+    "value": "Срабатывания считаются для конфига, с которым запущен VPN, — переподключитесь, чтобы увидеть их для текущих правил."
+  },
+  "Some headers did not fit into 16 KiB and are not shown.": {
+    "value": "Часть заголовков не уместилась в 16 КиБ и не показана."
+  },
+  "Hits since %s": {
+    "value": "Срабатывания с %s"
+  },
+  "Hits while the VPN is on": {
+    "value": "Срабатывания, пока VPN включён"
+  },
+  "Never matched (%s)": {
+    "value": "Ни разу не сработали (%s)"
+  },
+  "Every rule has matched.": {
+    "value": "Каждое правило уже срабатывало."
+  },
+  "Body": {
+    "value": "Тело"
+  },
+  "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "У «%s» в «%s» свой detour «%s»; в этой цепочке он идёт через позицию %d («%s»)."
+  },
+  "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "У «%s» свой detour «%s»; в этой цепочке он идёт через позицию %d («%s»)."
+  },
+  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "Цепочка «%s» (позиция %d) заменяет detour этого узла «%s»: трафик идёт через «%s» на любом маршруте, а не только в цепочке."
+  },
+  "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "Цепочка «%s» (позиция %d) задаёт detour этого узла: трафик идёт через «%s» на любом маршруте, а не только в цепочке."
+  },
+  "STUN [UDP]": {
+    "value": "STUN [UDP]"
+  },
+  "UDP through this node: external address and NAT": {
+    "value": "UDP через этот узел: внешний адрес и NAT"
+  },
+  "Enter host:port": {
+    "value": "Введите host:port"
+  },
+  "External address": {
+    "value": "Внешний адрес"
+  },
+  "Latency": {
+    "value": "Задержка"
+  },
+  "Checking NAT mapping…": {
+    "value": "Проверка отображения NAT…"
+  },
+  "Checking NAT filtering…": {
+    "value": "Проверка фильтрации NAT…"
+  },
+  "Checking…": {
+    "value": "Проверка…"
+  },
+  "NAT type was not determined: the server or the path does not support it.": {
+    "value": "Тип NAT не определён: сервер или путь это не поддерживают."
+  },
+  "NAT mapping": {
+    "value": "Отображение NAT"
+  },
+  "NAT filtering": {
+    "value": "Фильтрация NAT"
+  },
+  "endpoint-independent": {
+    "value": "не зависит от адресата"
+  },
+  "address-dependent": {
+    "value": "зависит от адреса"
+  },
+  "address and port dependent": {
+    "value": "зависит от адреса и порта"
+  },
+  "Open NAT: peer-to-peer calls and games work.": {
+    "value": "Открытый NAT: прямые звонки и игры работают."
+  },
+  "Restricted NAT: calls and games usually work.": {
+    "value": "Ограниченный NAT: звонки и игры обычно работают."
+  },
+  "Symmetric NAT: peer-to-peer calls and games may fail or go through relays.": {
+    "value": "Симметричный NAT: прямые звонки и игры могут не работать или идти через ретрансляторы."
+  },
+  "NAT type is unknown.": {
+    "value": "Тип NAT неизвестен."
+  },
+  "Through": {
+    "value": "Через"
+  },
+  "Core: routing rules": {
+    "value": "Ядро: по правилам маршрутизации"
+  },
+  "The core could not run the STUN test through %s: %s": {
+    "value": "Ядро не смогло выполнить STUN-проверку через %s: %s"
+  },
+  "Headers (%d)": {
+    "value": "Заголовки (%d)"
+  },
+  "Each header line is Name: value.": {
+    "value": "Каждая строка заголовка — «Имя: значение»."
+  },
+  "NAT type was not determined.": {
+    "value": "Тип NAT не определён."
+  },
+  "no reply to the filtering test — treated as address and port dependent": {
+    "value": "нет ответа на проверку фильтрации — считаем «зависит от адреса и порта»"
+  },
+  "No answer from the STUN server.": {
+    "value": "STUN-сервер не ответил."
   }
 }

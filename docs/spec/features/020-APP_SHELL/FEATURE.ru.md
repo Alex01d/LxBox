@@ -226,7 +226,7 @@
 | Тактильный отклик | Вибрирует на значимых событиях туннеля и подписок. | P4 | [haptic-feedback.md](FUNCTIONS/haptic-feedback.ru.md) |
 | Первый запуск | Задаёт вопросы о разрешениях и согласии по одному и по разу. | P11, P12 | [first-run.md](FUNCTIONS/first-run.ru.md) |
 | Проверка обновлений | С согласия и не чаще раза в сутки проверяет новый релиз и ведёт туда, откуда приложение установлено. | P12–P17 | [update-check.md](FUNCTIONS/update-check.ru.md) |
-| Лента поддержки | Показывает сообщения автора активным пользователям VPN: источник, гейты, кнопки. | P12, P18–P21 | [support-feed.md](FUNCTIONS/support-feed.ru.md) |
+| Лента поддержки | Показывает сообщения автора активным пользователям VPN: источник, гейты, кнопки. | P12, P18–P21 | [nudges.md](FUNCTIONS/nudges.ru.md) |
 
 Локализация перенесена в [029-LOCALIZATION](../029-LOCALIZATION/FEATURE.ru.md).
 
@@ -242,7 +242,7 @@
   API; событие автоматизации «доступна новая версия»; шаг плитки в первом
   запуске.
 - [013-DIAGNOSTICS](../013-DIAGNOSTICS/FEATURE.ru.md) — вкладка Diagnostics в
-  App Settings (System setup, журналы, Developer) и Debug API.
+  App Settings (System setup, логи, Developer) и Debug API.
 - [001-SUBSCRIPTIONS](../001-SUBSCRIPTIONS/FEATURE.ru.md) — вкладка
   Subscriptions в App Settings; обновления подписок питают вибрацию.
 - [015-WARP](../015-WARP/FEATURE.ru.md) — раздел Region на вкладке General.

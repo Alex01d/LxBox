@@ -580,12 +580,6 @@
         "EU nl-1",
         "PR DE-1"
       ],
-      "idle_timeout": "5m",
-      "strip_evasion": false,
-      "strip": {
-        "tls.fragment": true,
-        "tls.utls": false
-      },
       "rewrite": {
         "vless": {
           "flow": null
@@ -670,10 +664,9 @@
       ],
       "url": "https://cp.cloudflare.com/generate_204",
       "interval": "10m",
-      "tolerance": 80,
       "idle_timeout": "30m",
       "interrupt_exist_connections": true,
-      "mode": "round_robin",
+      "mode": "balancer",
       "balancer": {
         "pool": 2,
         "pool_tolerance": 20,

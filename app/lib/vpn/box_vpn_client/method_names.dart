@@ -19,6 +19,10 @@ class _Methods {
   /// а НЕ в Dart-овском `getApplicationDocumentsDirectory()` = `app_flutter`).
   static const getFilesDir = 'getFilesDir';
   static const getAppGroupPath = 'getAppGroupPath';
+  /// §768 — конфиг на диске собран прошлой версией приложения.
+  static const isConfigFromOtherVersion = 'isConfigFromOtherVersion';
+  /// §768 — забрать пометку «фоновый старт ждёт пересборки».
+  static const takeStartAfterRebuild = 'takeStartAfterRebuild';
 
   // VPN lifecycle
   static const startVPN = 'startVPN';

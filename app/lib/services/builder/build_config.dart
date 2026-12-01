@@ -33,8 +33,10 @@ import '../mixins/mixin_apply.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
+import '../chains/chain_takeover.dart' show applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'registry_gate.dart';
+import 'rule_origins.dart';
 import 'rule_set_registry.dart';
 import 'server_list_build.dart';
 import 'source_replace_build.dart';
@@ -98,10 +100,15 @@ class BuildResult {
   /// бы миксин дважды.
   final Map<String, dynamic>? configBeforeMixins;
 
+  /// §771 — кто выпустил каждую запись `route.rules` / `dns.rules` итогового
+  /// конфига: по ней вкладка Rules раскладывает счётчики ядра.
+  final RuleOrigins ruleOrigins;
+
   const BuildResult({
     required this.configJson,
     required this.config,
     this.configBeforeMixins,
+    this.ruleOrigins = const RuleOrigins(),
     required this.validation,
     required this.emitWarnings,
     required this.generatedVars,
@@ -477,6 +484,8 @@ Future<BuildResult?> _buildConfig({
     [...ctx.outbounds, ...ctx.endpoints],
     coreVersion: settings.coreVersion,
     coreBuildTags: settings.coreBuildTags,
+    // §772 (волна 3) — кэш чистого вердикта: только у сборки, проба без него.
+    cache: buildRegistryGateCache,
   );
   ctx.dropRegistryEntries(registryReport.dropped);
 
@@ -1027,6 +1036,12 @@ Future<BuildResult?> _buildConfig({
   // члены-призраки групп, `default` вне состава (L1 — иначе ядро отвергает
   // конфиг целиком) и кольца зависимостей — ДО валидатора, чей §254-fatal
   // остаётся последним рубежом на неразруленное.
+  // §761 — ядро v1.14.4-lx.37-rc.2 само ставит `detour` узлам позиций ≥ 1
+  // цепочек: одному узлу или группе нужен один путь, фиксированный локальный
+  // порт у такого узла — ошибка загрузки. Цепочка с кольцом, конфликтом или
+  // портом выпадает (ссылки на неё дочищает санитайзер ниже), порт не
+  // снимается — как у лаунчера.
+  emitWarnings.addAll(applyChainTakeover(config));
   final graphCodes = <RegistryWarning>[];
   final detourThroughGroup = <(String, String)>[];
   final detourUnavailable = <(String, String)>[...detourReport.unavailable];
@@ -1104,6 +1119,8 @@ Future<BuildResult?> _buildConfig({
     configJson: jsonEncode(built),
     config: built,
     configBeforeMixins: settings.mixins.isEmpty ? null : config,
+    ruleOrigins: RuleOrigins.of(built,
+        before: settings.mixins.isEmpty ? null : config),
     validation: validation,
     emitWarnings: [
       for (final w in templateItems) _renderTemplateWarning(w),

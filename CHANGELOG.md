@@ -20,52 +20,552 @@
   ([task 713](docs/spec/tasks/713-ios-flows-from-android.md)).** Autocorrect
   and smart punctuation are off in those fields.
 
+## [2.26.1] — 2026-12-01
+
+### Added
+
+- **WARP quick start: free working servers from one button on an empty screen ([details](docs/spec/features/015-WARP/FUNCTIONS/empty-screen-quick-start.md)).**
+  The empty home screen and the empty Servers screen now show a WARP button
+  next to adding your own servers. One tap registers the device with
+  Cloudflare WARP, tests up to 10 candidates per transport and keeps one
+  working AmneziaWG node and one working MASQUE node in a new `WARP` folder
+  with auto-select. If registration fails, the window names the step and the
+  address instead of failing silently, and a failed plain registration is
+  retried with the first TLS message split into records. The Get WARP wizard
+  now has `Auto` (default) and `Manual` tabs; both show the line "By using
+  WARP you agree to the Cloudflare terms." with a link.
+  (RU: Быстрый старт WARP: на пустом главном экране и пустом экране Servers
+  рядом с добавлением своих серверов появилась кнопка WARP. Одно нажатие
+  регистрирует устройство в Cloudflare WARP, проверяет до 10 кандидатов на
+  транспорт и оставляет по одному рабочему узлу AmneziaWG и MASQUE в новой
+  папке `WARP` с автовыбором. Если регистрация не прошла, окно называет шаг и
+  адрес, а после неудачи обычной регистрации попытка повторяется с
+  разбиением первого TLS-сообщения на записи. Мастер Get WARP получил вкладки
+  `Auto` (по умолчанию) и `Manual`; на обеих — строка «By using WARP you agree
+  to the Cloudflare terms.» со ссылкой.)
+- **A subscription cut by the node budget says so ([details](docs/spec/tasks/777-node-budget-cut-explained.md)).**
+  When the app-wide node budget leaves part of a subscription out, the
+  subscription list shows "N of M nodes" with ⚠ (a tap explains why), and
+  the subscription screen shows a red line that opens App settings → General.
+  If manual servers take the whole budget, it says "No nodes shown".
+  (RU: Подписка, урезанная бюджетом узлов, говорит об этом. Когда общий
+  бюджет узлов оставляет часть подписки за бортом, в списке подписок видно
+  «N of M nodes» с ⚠ (тап объясняет причину), а на экране подписки — красная
+  строка, открывающая App settings → General. Если весь бюджет заняли ручные
+  серверы, подписка пишет «No nodes shown».)
+- **STUN test: external address, latency and NAT type ([details](docs/spec/tasks/774-diagnostics-targets-stun.md)).**
+  Node diagnostics has a STUN block, and Diagnostics has a STUN [UDP] tab.
+  The tab checks either through a chosen node or, with `Core: routing rules`,
+  by the routing rules, and then shows the route stages (route, group, dial)
+  like URL Check. The ready-made STUN servers and URL checks come from one
+  file shared with the desktop launcher; two of the servers can tell the NAT
+  type. A test that does not finish in 30 s keeps what it got (address,
+  latency, mapping) and says what is missing instead of a bare "timeout".
+  URL Check has a collapsible `Headers (N)` field: a ready-made entry
+  fills in its own headers, and the field is sent with any address.
+  (RU: STUN-проверка: внешний адрес, задержка и тип NAT. В диагностике узла
+  появился блок STUN, в разделе Diagnostics — вкладка STUN [UDP]. Вкладка
+  проверяет через выбранный узел или, с `Core: routing rules`, по правилам
+  маршрутизации и тогда показывает этапы маршрута (route, group, dial), как
+  URL Check. Готовые STUN-серверы и проверки URL берутся из одного файла с
+  десктопным лаунчером; два сервера умеют определять тип NAT. Проверка, не
+  уложившаяся в 30 с, оставляет полученное (адрес, задержку, mapping) и
+  называет, чего не хватило, вместо голого «timeout». У URL Check
+  появилось сворачиваемое поле `Headers (N)`: готовая запись подставляет свои
+  заголовки, поле уходит с любым адресом.)
+- **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
+  At the Full depth the tab shows the status, response headers and body of
+  the reply the core connection test itself got, under the stage tree; there
+  is no second request, so the reply takes the same route as the test, as the
+  chosen app, in any VPN mode. Redirects are shown, not followed. The URL field
+  is a combo box: ▾ lists ready checks and recent addresses. Node diagnostics
+  now shows all response headers and the redirect chain the request followed,
+  and a binary body is no longer drawn as text. Core `v1.14.4-lx.39`.
+  (RU: URL Check показывает, что ответил сервер: на глубине Full вкладка
+  показывает под деревом стадий статус, заголовки ответа и тело того ответа,
+  что получил сам тест соединения ядра; второго запроса нет, поэтому ответ
+  идёт тем же маршрутом, что и тест, от имени выбранного приложения, в любом
+  режиме VPN. Редиректы показываются, а не выполняются. Поле адреса —
+  комбобокс: ▾ даёт готовые проверки и недавние адреса. Диагностика узла
+  показывает все заголовки ответа и цепочку пройденных редиректов, бинарное
+  тело больше не рисуется текстом. Ядро `v1.14.4-lx.39`.)
+- **Statistics count every rule since the VPN started ([details](docs/spec/features/012-LIVE_STATE/FUNCTIONS/traffic-statistics.md)).**
+  The "By routing rule" card on the Stats tab now takes the counters from the
+  core: each rule that matched since the VPN started, with its number of hits,
+  DNS queries and traffic, stays in the card after its connections close.
+  The "Never matched" filter lists the rules that never fired — dead rules or
+  rules shadowed by one above. If the rules changed and the VPN was not
+  restarted, the card asks to reconnect instead of showing wrong numbers.
+  A tap on the numbers switches them to percent and back. Core
+  `v1.14.4-lx.39`.
+  (RU: Статистика считает каждое правило с запуска VPN: карточка «By routing
+  rule» на вкладке Stats берёт счётчики из ядра — каждое сработавшее правило
+  с числом срабатываний, DNS-запросов и трафиком остаётся в карточке и после
+  закрытия его соединений. Фильтр «Never matched» показывает правила, которые
+  не сработали ни разу, — мёртвые или перекрытые правилом выше. Если правила
+  поменялись, а VPN не перезапущен, карточка просит переподключиться, а не
+  показывает чужие числа. Тап по числам переключает их на проценты и
+  обратно. Ядро `v1.14.4-lx.39`.)
+
+- **OpenConnect: the certificate fingerprint is taken from the server ([details](docs/spec/tasks/763-openconnect-fetch-cert-pin.md)).**
+  Under Pinned fingerprint, Fetch from server connects to the server, shows
+  the certificate (issued to, issued by, valid until, fingerprint) and on Use
+  writes the `pin-sha256:` fingerprint of its public key into the node.
+- **OpenConnect server: Network tab ([details](docs/spec/tasks/764-openconnect-status-tab.md)).**
+  While the VPN is on, the tab shows the connection to the gateway: state and
+  since when, gateway and flavor, transport (DTLS or TLS), the address and DNS
+  servers the gateway gave, MTU. A failed connection shows the core's error.
+  Tap a row to copy its value.
+  (RU: вкладка Network у сервера OpenConnect — при включённом VPN видно
+  подключение к шлюзу: состояние и время, шлюз и вид протокола, транспорт,
+  адрес и DNS-серверы от шлюза, MTU; при неудаче — текст ошибки ядра. Тап по
+  строке копирует значение.)
+- **URL Check keeps a history of checks ([details](docs/spec/tasks/765-url-check-history.md)).**
+  History at the bottom of the tab lists the last 20 checks with time and
+  result. Tap one to see its full saved result (steps and findings) without a
+  new request; Run checks it again. The ▾ at the end of the URL field puts a
+  recent address into the field. The history is kept in memory only and is
+  empty after the app restarts.
+  (RU: у URL Check есть история — блок History внизу вкладки показывает 20
+  последних проверок с временем и итогом; нажатие открывает сохранённый
+  результат целиком, без нового запроса, Run проверяет заново. ▾ в конце поля
+  URL подставляет недавний адрес. История только в памяти, после перезапуска
+  приложения пуста.)
+- **Delete in the text editor's selection menu ([details](docs/spec/tasks/766-editor-delete-selection.md)).**
+  The bin icon before Cut erases the selected text without putting it on the
+  clipboard, so long fields such as `i1` of an AmneziaWG node go away while
+  the clipboard keeps what you copied. Undo brings the text back.
+  (RU: в меню выделения редактора текста есть Delete — значок корзины перед
+  Cut стирает выделенное, не кладя его в буфер обмена; отмена правки
+  возвращает текст.)
+- **Text editor: Undo and Redo, Go to line, text size and more ([details](docs/spec/tasks/767-editor-toolbar-undo-goto-size-lock.md)).**
+  Undo and Redo buttons sit above an editable field. The ⋮ menu adds Go to
+  line, Replace with clipboard (one edit, Undo brings the old text back),
+  Line numbers on or off, Text size − / + (kept for all editors) and Lock
+  editing, which makes the field read-only until you turn it off.
+  (RU: редактор текста — кнопки Undo и Redo над полем; в меню ⋮ Go to line,
+  Replace with clipboard (одна правка, Undo возвращает прежний текст),
+  номера строк вкл/выкл, размер текста − / + (общий для всех редакторов) и
+  Lock editing — поле только для чтения, пока галочку не снимут.)
+
 ### Changed
 
-- **TrustTunnel `tt://` links by the registry ([task 717](docs/spec/tasks/717-trusttunnel-deeplink-uri.md), contract 1.1.175).**
-  The link is now read by a table: the binary container is described in the
-  protocol record of the registry, and the application no longer carries a
-  decoder written for this one format. What changed for the node: the
-  certificate name (`tls.server_name`) is always the host name of the link —
-  a custom SNI is reported and not applied, because the core has one name for
-  both and the certificate is issued for the host name; a certificate chain
-  arrives as one PEM block per certificate; the TLS profile of the link turns
-  on uTLS (Chrome, Safari, Firefox, Android), except with HTTP/3. Notices are
-  the final ones: `tt_field_unsupported` names the setting the node cannot
+- **The author's message feed is called `nudges` in the code ([details](docs/spec/tasks/776-rename-support-feed-to-nudges.md)).**
+  Nothing changes on screen. The feed state moves from `support_state.json`
+  to `nudges_state.json` on the first start of the new version, so read
+  messages stay read. Debug API routes are now `/nudges/state`,
+  `/nudges/reset` and `/nudges/preview`; the test build define is
+  `LXBOX_NUDGES_URL`. Installed versions keep reading the feed from the old
+  address.
+  (RU: Лента сообщений автора в коде называется `nudges`. На экране ничего не
+  меняется. Состояние ленты переезжает из `support_state.json` в
+  `nudges_state.json` при первом запуске новой версии, прочитанные сообщения
+  остаются прочитанными. Маршруты Debug API — `/nudges/*`, define тестовой
+  сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту по старому
+  адресу.)
+- **Auto-select modes: fastest node, load balance pool, hold until failure and the new priority failover ([details](docs/spec/tasks/773-core-lx40-urltest-modes.md)).**
+  The mode picker of a Direction, a folded source and a folder auto group
+  offers four modes with a short note on how the chosen one works, and the
+  Direction's Auto row shows the mode badge (🎯 📌 🔀 🔢). Priority failover
+  uses the first working server in list order and returns to a higher one
+  once it recovers; the last server is the reserve. Hold until failure
+  behaves as before. Tolerance is shown only for fastest node, the only mode
+  that uses it. Saved Directions, groups and backups are converted on the
+  first start, and older backups keep Hold when imported. Backups made by
+  this version open only in versions that know priority failover.
+  (RU: Режимы автовыбора: fastest node, load balance pool, hold until failure
+  и новый priority failover. В выборе режима Направления, свёрнутого источника
+  и авто-группы папки четыре режима с короткой подсказкой, как работает
+  выбранный; строка Auto у Направления показывает значок режима (🎯 📌 🔀 🔢).
+  Priority failover берёт первый рабочий сервер по порядку списка и
+  возвращается на сервер выше, когда тот оживёт; последний сервер — резерв.
+  Hold until failure работает как раньше. Tolerance показывается только у
+  fastest node — единственного режима, который его использует. Сохранённые
+  Направления, группы и бэкапы переводятся при первом запуске, старые бэкапы
+  при импорте сохраняют Hold. Бэкап этой версии открывается только версиями,
+  знающими priority failover.)
+- **Core sing-box-lx `v1.14.6-lx.43` on upstream sing-box 1.14.6 ([details](docs/KERNEL.md)).**
+  DNS over TCP and TLS no longer hangs on a connection the server dropped
+  silently, and naive no longer stalls after a network change. The
+  OpenConnect DTLS handshake gets the pion/dtls security fix
+  (GHSA-7c2r-jhm9-43vf). The NAT type detection through a node whose
+  connection is not up yet takes about 10 s instead of running past 30 s.
+  The core also brings the auto-select modes above and the STUN test by the
+  routing rules.
+  (RU: Ядро sing-box-lx `v1.14.6-lx.43` на базе sing-box 1.14.6. DNS через TCP
+  и TLS больше не зависает на соединении, которое сервер молча закрыл, naive
+  не зависает после смены сети. В рукопожатии DTLS у OpenConnect —
+  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Определение типа
+  NAT через узел, соединение которого ещё не поднято, занимает около 10 с, а
+  не больше 30. Ядро же даёт режимы автовыбора выше и STUN-проверку по
+  правилам маршрутизации.)
+
+- **`vpn://` links take a name after `#`, like `awg://` ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
+  `vpn://<base64>#name` used to give no node at all. A node added from a
+  `vpn://` link now also gets the default emoji, kept next to the link.
+  (RU: `vpn://<base64>#имя` читается так же, как `awg://`; раньше такая ссылка
+  не давала узла. Узел из `vpn://` получает эмодзи по умолчанию, ссылка не
+  меняется.)
+
+### Fixed
+
+- **Debug API `/state` shows the current node of an auto group while the app is in the background ([details](docs/spec/tasks/775-state-groups-in-background.md)).**
+  (RU: Debug API `/state` показывает текущий узел авто-группы и при свёрнутом
+  приложении.)
+- **Large subscriptions: rebuilding with the VPN on no longer waits 5 seconds, and the window stops freezing ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  With the VPN on, a config rebuild on a big subscription waited for a 5-second
+  timeout and ended with an "unknown" verdict on whether a restart is needed.
+  On 1,000 nodes it now takes 0.4–1 s and the verdict comes back. The window
+  no longer stutters during mass ping: the worst pause dropped from 472 ms to
+  229 ms. On 6,000 nodes the home screen no longer freezes for about 3.5 s
+  after each rebuild; a rebuild takes 0.6–0.8 s with the VPN on or off.
+  Saving the config and parsing big subscriptions are faster too.
+  (RU: Большие подписки: пересборка при включённом VPN больше не ждёт 5 секунд,
+  окно не замирает. Раньше пересборка конфига на большой подписке при
+  включённом VPN упиралась в таймаут 5 секунд и заканчивалась вердиктом
+  «неизвестно» о том, нужен ли перезапуск. На 1000 узлах она теперь занимает
+  0,4–1 с, вердикт приходит. Во время массового пинга окно не
+  подтормаживает: самая долгая пауза — 229 мс вместо 472. На 6000 узлах
+  главный экран больше не замирает примерно на 3,5 с после каждой
+  пересборки; пересборка занимает 0,6–0,8 с с VPN и без. Сохранение конфига
+  и разбор больших подписок тоже стали быстрее.)
+- **The "Config changed — restart VPN to apply" banner survives the app being closed ([details](docs/spec/features/003-CONFIG_BUILD/FUNCTIONS/apply-to-running-tunnel.md)).**
+  If the system closed only the app's interface while the VPN kept running on
+  the old config, the banner was gone when the app was opened again. The app
+  now asks the core what config it runs each time it reconnects to it, so the
+  banner comes back when a restart is still needed.
+  (RU: плашка «Config changed — restart VPN to apply» больше не пропадает,
+  если система закрыла только интерфейс приложения, а VPN работает на старом
+  конфиге: при каждом подключении к ядру приложение сверяет с ним
+  сохранённый конфиг, и плашка возвращается, пока перезапуск нужен.)
+
+- **A chain that replaces a server's own detour is now visible
+  ([details](docs/USER_GUIDE.md#a-chain-replaces-the-detour-of-a-server-past-position-1)).**
+  A server at position 2 or further of a hop chain goes through the previous
+  position on every route, and its own detour stops working. The chain
+  editor now warns about each such server, and the server's View details →
+  Overview shows the warning above Route; saving is not blocked. With the VPN
+  on, Route shows the path the core actually runs instead of the server's own
+  detour, and the hop at a chain position is labelled with the chain and the
+  position. A server there without a detour of its own shows a note on its
+  Overview that the chain sets one. The chain editor's grey note that a
+  position's own detour does not apply inside a chain is gone.
+  (RU: Цепочка, заменившая собственный detour сервера, теперь видна. Сервер
+  на позиции 2 и дальше идёт через предыдущую позицию на любом маршруте, и
+  его собственный detour перестаёт действовать. Редактор цепочки
+  предупреждает о каждом таком сервере, а View details → Overview сервера
+  показывает предупреждение над Route; сохранение не запрещено. При
+  включённом VPN Route показывает путь, который выполняет ядро, а хоп на
+  позиции цепочки подписан цепочкой и позицией. Сервер там без
+  собственного detour показывает на Overview справку, что detour ему задаёт
+  цепочка. Серая справка редактора о том, что собственный detour позиции
+  внутри цепочки не действует, убрана.)
+
+- **No more false "Config changed — restart VPN to apply" ([details](docs/spec/tasks/324-saved-vs-running-canonical-diff.md)).**
+  With the VPN on, every config rebuild (a subscription update, saving
+  settings without changes) showed the banner, and with Auto-restart it
+  restarted the tunnel. The core now reports the saved config in the same form
+  as the running one, so the banner shows only after a real change. Core
+  `v1.14.4-lx.38`.
+  (RU: больше нет ложной плашки «Config changed — restart VPN to apply». При
+  включённом VPN каждая пересборка конфига (обновление подписки, сохранение
+  настроек без правок) показывала плашку, а с Auto-restart перезапускала
+  туннель. Теперь ядро отдаёт сохранённый конфиг в той же форме, что
+  работающий, и плашка появляется только после настоящего изменения. Ядро
+  `v1.14.4-lx.38`.)
+
+- **The VPN notification comes back after the system removes it ([details](docs/spec/tasks/223-notification-live-labels.md)).**
+  On HyperOS the notification could disappear from the shade while the VPN kept
+  running, and stayed gone until the app was opened. While the VPN is
+  connected, the notification is now shown again each time the screen turns on,
+  and within a minute if it is missing. The look of the notification does not
+  change. A debug dump now records when and why it was shown again.
+  (RU: уведомление VPN возвращается, если система его убрала. На HyperOS оно
+  пропадало из шторки при работающем VPN и не возвращалось, пока не откроешь
+  приложение. Теперь, пока VPN подключён, уведомление показывается заново при
+  каждом включении экрана и не позже чем через минуту, если его нет. Вид
+  уведомления не меняется. Дамп записывает, когда и почему уведомление
+  показано заново.)
+
+- **The debug dump tells a normal process exit from a kill ([details](docs/spec/tasks/747-two-processes-ui-bg.md)).**
+  Closing the window or a VPN process exiting on its own showed up in the dump
+  as `SIGNALED 9`, the same as a kill by the system, without the process name.
+  Normal exits are now marked, each record names its process, and kills of the
+  VPN process are kept in a separate list so window closes no longer push them
+  out.
+  (RU: дамп отличает штатный выход процесса от убийства. Закрытие окна и
+  штатный выход VPN-процесса выглядели в дампе как `SIGNALED 9`, то есть как
+  убийство системой, и без имени процесса. Теперь штатные выходы помечены, у
+  каждой записи есть имя процесса, а убийства VPN-процесса хранятся отдельным
+  списком, и закрытия окна их больше не вытесняют.)
+
+- **The first start after updating the app no longer fails ([details](docs/spec/tasks/768-rebuild-config-after-app-update.md)).**
+  After an update from 2.25.x the config saved by the old version was used
+  as is, and the new core rejected it: the first Start failed, and auto-start
+  after a reboot did not bring the VPN up at all. The app now rebuilds a config
+  written by another version before starting. A background start (auto-start,
+  tile) with such a config shows a notification instead; opening the app
+  rebuilds the config and starts the VPN.
+  (RU: первый старт после обновления больше не падает. Раньше после обновления
+  с 2.25.x использовался конфиг, собранный старой версией, и новое ядро его
+  отвергало: первый Start падал, а автозапуск после перезагрузки не поднимал
+  VPN вовсе. Теперь конфиг, собранный другой версией, пересобирается до старта.
+  Фоновый старт (автозапуск, плитка) с таким конфигом показывает уведомление;
+  открытие приложения пересобирает конфиг и поднимает VPN.)
+
+- **Switching workspaces no longer lets one workspace overwrite another ([details](docs/spec/tasks/515-workspace-switch-stale-controller-persist.md)).**
+  Changes made by the previous workspace during a switch could land in the new
+  one, and an app killed in the middle of a switch could copy the new workspace
+  over the old one on the next start. Workspaces already overwritten are not
+  restored.
+  (RU: при смене рабочего пространства одно больше не затирает другое. Раньше
+  запись прежнего пространства во время смены могла попасть в новое, а
+  приложение, убитое посреди смены, на следующем старте копировало новое
+  пространство поверх прежнего. Уже затёртые пространства не восстанавливаются.)
+
+- **A `vmess://` link with `#` in the server name gives a node again ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
+  With a name such as `node #1` inside the base64 part, the server was missing
+  from the list.
+  (RU: ссылка `vmess://` с `#` в имени сервера внутри base64, например
+  `node #1`, не давала узла — сервер пропадал из списка.)
+
+- **Tailscale switches on the node view screen keep their value ([details](docs/spec/tasks/581-tailscale-network-tab.md)).**
+  On "View details", Allow Taildrop and Advertise this device as exit node
+  showed what the running core had, so a switch turned on looked off again
+  when the screen was reopened. They now show the saved value, like the node
+  screen, with "Applies after VPN restart." until the VPN is restarted.
+  (RU: на экране «View details» переключатели Allow Taildrop и Advertise
+  показывали значение работающего ядра и после повторного открытия выглядели
+  сброшенными. Теперь показывают записанное, как экран узла, с подписью
+  «Applies after VPN restart.» до перезапуска VPN.)
+
+- **A node added from a `vpn://` link can be saved and renamed ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
+  Save in the node editor answered "Could not parse server config", because the
+  name was appended to the packed link. The name of your own server or folder
+  node is now kept next to the source and wins over any name inside it, for
+  links, JSON and `.conf` alike. Renaming leaves the source text unchanged.
+  (RU: узел из ссылки `vpn://` снова сохраняется и переименовывается; Save
+  отвечал «Could not parse server config», потому что имя дописывалось в
+  упакованную ссылку. Имя своего сервера и узла папки хранится рядом с
+  источником и главнее имени внутри него — у ссылок, JSON и `.conf`.
+  Переименование текст источника не меняет.)
+
+## [2.26.0] — 2026-11-26
+
+Stable release. Includes everything since 2.25.22, together with the
+2.25.23 release candidates, which never became stable. Core
+`v1.14.4-lx.37` (was `v1.14.4-lx.35`), contract 1.1.184.
+
+### Changed
+
+- **Hop chains follow the new core: one path per node ([details](docs/spec/tasks/761-core-rc2-chain-detour.md)).**
+  The core routes every node past the first chain position through the chain
+  by rewriting its `detour` and no longer makes copies of nodes. One node or
+  Direction now has one path. A ring (a node at the entry that is also inside
+  a Direction further down the same chain, or a detour that leads back into
+  the chain) and a conflict (a node or Direction past the first position that
+  is used again at another such position or in another chain) are errors; a
+  shared entry of two chains is not a conflict. The editor does not save such
+  a chain and says which copy to make; the build drops a saved one with the
+  same hint; the home screen shows a «Hop chain "…" is not built» banner with
+  **Open chain** (Dismiss hides it until the config changes). A typical old
+  chain `[node, Direction with all nodes]` is a ring of this kind. A node past
+  the first position with a fixed local port (WireGuard/AmneziaWG
+  `listen_port`, Tailscale `listen_port`/`relay_server_port`, OpenConnect
+  `dtls_local_port`) drops the chain too; the port is not removed. The chain
+  keys `idle_timeout`, `strip` and `strip_evasion` are no longer supported:
+  a saved chain or a backup is read without them, and the editor loses its
+  Advanced block. Both chains of a conflict are named by tag. An editor with a
+  chain that cannot be saved can be left without saving. The core's internal
+  `chain-hop` outbounds are hidden from lists. Contract 1.1.184.
+  (RU: цепочки под новое ядро — у узла один путь. Ядро ведёт каждый узел
+  после первой позиции через цепочку, переписывая его `detour`, и копий узлов
+  больше не делает. Кольцо (узел на входе стоит и внутри Направления дальше в
+  той же цепочке, или detour ведёт обратно в цепочку) и конфликт (узел или
+  Направление после первой позиции встречается ещё на такой же позиции или в
+  другой цепочке) — ошибка; общий вход двух цепочек конфликтом не считается.
+  Редактор такую цепочку не сохраняет и подсказывает, какую копию сделать;
+  сохранённую раньше сборка снимает с той же подсказкой, на главном — плашка
+  «Hop chain "…" is not built» с кнопкой Open chain (Dismiss скрывает её до
+  следующего изменения конфига). Старая цепочка вида `[узел, Направление со
+  всеми узлами]` — как раз такое кольцо. Узел после первой позиции с
+  фиксированным локальным портом (`listen_port` WireGuard/AmneziaWG,
+  `listen_port`/`relay_server_port` Tailscale, `dtls_local_port` OpenConnect)
+  тоже снимает цепочку; порт не убирается. Ключи цепочки `idle_timeout`,
+  `strip`, `strip_evasion` больше не поддерживаются: сохранённая цепочка и
+  бэкап читаются без них, блок Advanced из редактора убран. Обе цепочки
+  конфликта названы по тегу. Из редактора цепочки, которую нельзя сохранить,
+  можно выйти без сохранения. Служебные outbound `chain-hop` ядра в списках
+  скрыты. Контракт 1.1.184.)
+
+- **A route rule is built from conditions ([details](docs/spec/tasks/757-rule-conditions-tree.md), contract 1.1.182).**
+  The body of a custom rule is a stack of conditions joined by AND; values
+  inside one condition are «any of». **+ Condition** opens a menu of
+  conditions; its **Rule group** item adds a group with «all of / any of» and
+  **Not**, whose nested rules open in the same editor at any depth. Rule sets by URL are the
+  **Destination / Rule sets** field of a condition stack: the Inline / Remote
+  switch is gone, the mode is **Conditions / Raw JSON**. The screen of a
+  custom rule has the tabs **Params | DNS | View**; the DNS & Resolve block
+  moved to the DNS tab unchanged. The network type segment became the
+  **Network type** condition. A rule without conditions is not saved. OR, NOT and
+  a rule set next to the rule's own domains, which used to need hand-written
+  JSON and lost the DNS options, are now built in the form. Rule-set tags in the config follow the norm shared with the
+  launcher; downloaded rule-set files are renamed to the new names, not
+  downloaded again. A backup is now written as format 3, which L×Box before
+  2.26.0 refuses as a whole.
+  (RU: правило маршрута собирается из условий: тело своего правила — стопка
+  условий через И, значения внутри одного условия — «any of». + Condition
+  открывает меню условий; пункт Rule group добавляет группу с «all of / any
+  of» и Not, вложенные правила группы открываются тем же редактором на любую
+  глубину. Наборы
+  по ссылке — поле Destination / Rule sets у стопки условий; переключатель
+  Inline / Remote убран, режим — Conditions / Raw JSON. У своего правила
+  вкладки Params | DNS | View; блок DNS & Resolve переехал на вкладку DNS без
+  изменений. Сегмент типа сети стал условием Network type. Правило без
+  условий не сохраняется. ИЛИ, НЕ и набор рядом со своими доменами правила,
+  которые раньше требовали ручного JSON и теряли DNS-опции, теперь собираются
+  в форме. Теги наборов в конфиге — по общей с
+  лаунчером норме; скачанные файлы наборов переименовываются, а не качаются
+  заново. Бэкап пишется в формате 3; L×Box до 2.26.0 такой файл отвергает
+  целиком.)
+
+- **DNS options of a rule work with port and protocol filters ([details](docs/spec/tasks/755-block-https-svcb-records.md)).**
+  Dedicated server, Fixed IP, Force IPv4 and Block HTTPS were unavailable once
+  a rule had a port, protocol or network filter. Ports of a custom rule now
+  sit on the routing rule instead of its rule-set (the match is the same), and
+  the DNS options apply to the rule's domains on any port and protocol. A
+  Force IPv4 box that was ticked on such a rule and silently did nothing now
+  takes effect.
+  (RU: DNS-опции правила (Dedicated server, Fixed IP, Force IPv4, Block HTTPS)
+  работают и с фильтрами по портам, протоколам и сети — на домены правила на
+  любом порту. Порты правила стоят на маршрутном правиле, а не в его наборе;
+  смысл тот же. Отмеченная раньше, но молча не действовавшая Force IPv4 у
+  такого правила теперь действует.)
+
+- **Core `v1.14.4-lx.37` ([details](docs/spec/tasks/758-core-lx36-wg-idle-buffers-connected-socket.md)).**
+  `round_robin` repairs itself on a failed connection instead of waiting for
+  the next check: a retry through another slot, a dead node replaced from a
+  reserve of live nodes, a site that one node cannot open moved to another, a
+  node that fails more than the rest set aside until the next check.
+  WireGuard and AmneziaWG tunnels without a detour are faster, and a queued
+  packet holds about 2 KiB instead of 64 KiB. DNS over a proxied stream no
+  longer loses queries in bursts; an HTTP proxy that never answers no longer
+  piles up connections; a `tls.fragment` hang is fixed; `least_test` and
+  `failover` leave a node whose server refuses connections; SOCKS and
+  ShadowTLS handshakes are limited to 15 s; a manual group test clears the
+  latency of nodes that did not answer. The core moved the tunnel sleep keys
+  into `lx.wg.idle` and the MTU alignment setting into `lx.detour.mtu_align`;
+  the app writes the new names, and a mixin with an old name is rewritten when
+  it is read.
+  (RU: ядро `v1.14.4-lx.37`. `round_robin` чинит себя при сбое
+  соединения, не дожидаясь следующей проверки: повтор через другой слот,
+  замена мёртвого узла из резерва живых, сайт, который не открывается через
+  один узел, уходит на другой, узел, который сбоит чаще остальных, отложен до
+  следующей проверки. Туннели WireGuard и AmneziaWG без detour быстрее, пакет
+  в очереди держит около 2 КБ вместо 64 КБ. DNS через проксированный поток не
+  теряет запросы пачками; молчащий HTTP-прокси не копит соединения; зависание
+  `tls.fragment` исправлено; `least_test` и `failover` уходят с узла, сервер
+  которого отказывает в соединении; рукопожатия SOCKS и ShadowTLS ограничены
+  15 с; ручной тест группы сбрасывает задержку не ответивших узлов. Ключи сна
+  туннелей ядро перенесло в `lx.wg.idle`, выравнивание MTU — в
+  `lx.detour.mtu_align`; приложение пишет новые имена, миксин со старым
+  именем переписывается при чтении.)
+
+- **Two processes: the tunnel and the window ([details](docs/spec/tasks/747-two-processes-ui-bg.md)).**
+  The VPN service with the core runs in the `:bg` process, the window with
+  Flutter in `:ui`; the window does not load the core at all and talks to
+  `:bg` over a provider call and an event pipe. Closing the window ends `:ui`
+  (VPN on: about 240 → 110 MB on the emulator); VPN off and window closed — no
+  process left; VPN off and window open — `:bg` restarts without the core.
+  While the VPN is on a minimised window is kept alive by the service, so
+  background Dart work is unchanged. Cold start of the window about 1.5 s on
+  the emulator. Checked on Android 14 and 16 emulators, not on phones; one
+  unreproduced lost start in about a hundred attempts — the start path now
+  leaves a trace in the log.
+  (RU: сервис VPN с ядром работает в процессе `:bg`, окно с Flutter — в
+  `:ui`; окно ядро не загружает и общается с `:bg` вызовами и каналом
+  событий. Закрытие окна завершает `:ui` (VPN включён: примерно 240 → 110 МБ
+  на эмуляторе); VPN выключен и окно закрыто — процессов нет; VPN выключен и
+  окно открыто — `:bg` перезапускается без ядра. Пока VPN включён, свёрнутое
+  окно удерживается сервисом, фоновая работа Dart не меняется. Холодный старт
+  окна около 1,5 с на эмуляторе. Проверено на эмуляторах Android 14 и 16, на
+  телефонах нет; один невоспроизведённый потерянный старт примерно на сто
+  попыток — путь старта теперь пишет след в лог.)
+
+- **TrustTunnel `tt://` links by the registry ([details](docs/spec/tasks/717-trusttunnel-deeplink-uri.md), contract 1.1.175).**
+  The link is read by a table described in the protocol record of the
+  registry instead of a decoder written for this one format. What changed for
+  the node: the certificate name (`tls.server_name`) is always the host name
+  of the link — a custom SNI is reported and not applied, because the core has
+  one name for both and the certificate is issued for the host name; a
+  certificate chain arrives as one PEM block per certificate; the TLS profile
+  of the link turns on uTLS (Chrome, Safari, Firefox, Android), except with
+  HTTP/3. Notices: `tt_field_unsupported` names the setting the node cannot
   express, `tt_subscription_ignored` — a subscription address next to a
-  server, `tt_subscription_only` — a link that carries only a subscription. A link with a subscription address that is not
-  `https://` is rejected. The engine can also build a `tt://` link back from a
-  node body, byte for byte as the AdGuard encoder. Issue #194.
-  (RU: Ссылки `tt://` TrustTunnel по реестру: ссылку читает таблица — бинарный
-  контейнер описан в записи протокола реестра, отдельного декодера под этот
-  формат в приложении больше нет. Что изменилось для узла: имя сертификата
+  server, `tt_subscription_only` — a link that carries only a subscription. A
+  link with a subscription address that is not `https://` is rejected.
+  Issue #194.
+  (RU: ссылки `tt://` TrustTunnel читает таблица из записи протокола в
+  реестре, отдельного декодера под этот формат нет. Для узла: имя сертификата
   (`tls.server_name`) — всегда имя хоста из ссылки; свой SNI называется в
   предупреждении и не применяется, потому что у ядра имя одно на оба смысла, а
   сертификат выписан на имя хоста; цепочка сертификатов приезжает блоком PEM
   на каждый сертификат; TLS-профиль ссылки включает uTLS (Chrome, Safari,
-  Firefox, Android), кроме HTTP/3. Предупреждения — финальные:
-  `tt_field_unsupported` называет настройку, которую узел выразить не может,
-  `tt_subscription_ignored` — адрес подписки рядом с сервером,
-  `tt_subscription_only` — ссылку, несущую только подписку. Ссылка с адресом подписки не `https://` отвергается. Движок
-  умеет собрать ссылку `tt://` обратно из тела узла, байт в байт как энкодер
-  AdGuard. Issue #194.)
-- **Core v1.14.4-lx.36 ([task 758](docs/spec/tasks/758-core-lx36-wg-idle-buffers-connected-socket.md)).** WireGuard and AmneziaWG tunnels without a detour are faster and a queued packet holds about 2 KiB instead of 64 KiB; DNS over a proxied stream no longer loses queries in bursts; an HTTP proxy that never answers no longer piles up connections. The core moved the tunnel sleep keys into `lx.wg.idle`; the app writes the new names, and a mixin with an old name is rewritten when it is read.
-  (RU: ядро v1.14.4-lx.36 — туннели WireGuard и AmneziaWG без detour быстрее, пакет в очереди держит около 2 КБ вместо 64 КБ; DNS через проксированный поток не теряет запросы пачками; молчащий HTTP-прокси не копит соединения. Ключи сна туннелей ядро перенесло в `lx.wg.idle`; приложение пишет новые имена, миксин со старым именем переписывается при чтении.)
+  Firefox, Android), кроме HTTP/3. Предупреждения: `tt_field_unsupported` —
+  настройка, которую узел выразить не может, `tt_subscription_ignored` —
+  адрес подписки рядом с сервером, `tt_subscription_only` — ссылка, несущая
+  только подписку. Ссылка с адресом подписки не `https://` отвергается. Issue
+  #194.)
+
+- **WARP: the generator no longer writes `reserved`.** The WARP node generator put the registration's `client_id` into the peer as `reserved`; from Russian networks DPI recognises WARP by it and cuts an AmneziaWG tunnel after about 20 packets. The node is now built without `reserved`, the **Bind to this device (reserved)** option is removed from the WARP wizard, and the Debug API `POST /warp` no longer takes `includeReserved`. A node you already have keeps its `reserved` until you recreate it; imported links with `reserved` are read as before.
+  (RU: генератор WARP больше не пишет `reserved`: из российских сетей DPI узнаёт WARP по `client_id` и рвёт туннель AmneziaWG примерно после 20 пакетов. Узел строится без `reserved`, опция Bind to this device (reserved) убрана из мастера WARP, Debug API `POST /warp` больше не принимает `includeReserved`. Уже созданный узел сохраняет `reserved` до пересоздания; импортируемые ссылки с `reserved` читаются как раньше.)
+
+- **Comments in a server's JSON are kept ([details](docs/spec/tasks/741-json-comments-kept-in-source.md), [#171](https://github.com/Leadaxe/LxBox/issues/171), contract 1.1.172).** A server pasted or edited as JSON keeps its `//`, `/* */` and `#` comments: the Source tab shows the text as typed after pasting, saving and restoring a backup, and the «Comments were removed.» message is gone. Comments are skipped only when the app reads the JSON; the same server with and without comments is still one server in a backup. Comments are still lost where the app rewrites the text itself: a pasted whole config (only its nodes are kept), the Format button, Edit JSON and the masquerade section.
+  (RU: комментарии `//`, `/* */` и `#` в JSON сервера сохраняются: вкладка Source показывает текст как набран после вставки, сохранения и восстановления из бэкапа; сообщение «Comments were removed.» убрано. Теряются там, где приложение само переписывает текст: вставленный целый конфиг, кнопка Format, Edit JSON и секция маскировки.)
+
+- **A folder's server with an unavailable detour is marked in the list ([details](docs/spec/tasks/739-detour-unavailable-node-warning.md)).**
+  Inside a folder, the server whose detour was removed at build now shows the ⚠ «Hop … unavailable: hop removed» line on its own row, not only on the folder and the server's card. Tap it to read what happened; it goes away after the next build once the target is back.
+  (RU: в списке серверов папки ⚠ «Hop … unavailable» теперь стоит у строки того сервера, у которого detour снят при сборке.)
 
 ### Added
 
-- **Copy link for a TrustTunnel node from a sing-box config ([task 717](docs/spec/tasks/717-trusttunnel-deeplink-uri.md)).**
-  A `trusttunnel` node that came as an `endpoints[]` entry of a config, not as
-  a link, now gives a `tt://` link on Copy link (and in Debug API
-  `GET /nodes/link`) instead of the JSON text of the entry; the node's tag
-  becomes the name in the link. Nodes that came as a link or from a
-  TrustTunnel subscription give their original link, as before.
-  (RU: Copy link у узла TrustTunnel из конфига sing-box: узел `trusttunnel`,
-  пришедший записью `endpoints[]`, а не ссылкой, отдаёт ссылку `tt://` вместо
-  текста записи JSON — и в Debug API `GET /nodes/link`; имя в ссылке — тег
-  узла. Узлы из ссылки и из подписки TrustTunnel отдают исходную ссылку, как
-  раньше.)
-- **TrustTunnel subscriptions ([task 717](docs/spec/tasks/717-trusttunnel-deeplink-uri.md), contract 1.1.176).**
+- **Load balance: the pool's self-repair is visible ([details](docs/spec/tasks/759-pool-self-heal-state.md)).**
+  View pool and the pool section of the group screen show what the core does
+  when connections fail: `quarantine` on a node taken out of rotation, the
+  slot's connections and confirmed failures, and above the slots — the number
+  of sticky keys moved to another slot, the number of addresses marked as the
+  problem, and a freeze with the seconds left. A healthy pool looks as before.
+  The traffic profiler records the node a connection actually went through
+  when the core reports it after the connection was opened.
+  (RU: View pool и секция пула на экране группы показывают, что ядро делает
+  при сбоях соединений: `quarantine` у узла, выведенного из ротации,
+  соединения и подтверждённые сбои слота, а над слотами — число
+  sticky-ключей, переехавших в другой слот, число адресов, признанных
+  проблемой, и заморозку с остатком секунд. Здоровый пул выглядит как
+  раньше. Профайлер трафика записывает узел, через который соединение
+  действительно пошло, если ядро сообщает его после открытия соединения.)
+
+- **The JSON tab of a node shows the node from the core ([details](docs/spec/tasks/761-core-rc2-chain-detour.md)).**
+  The tab shows the node as the running core holds it (Effective), with an
+  Effective / Original switch when the core changed it, and the list of
+  changes as `field: from → to` with the reason: a chain and its position, the
+  node type or a mode. With the tunnel down or a tag unknown to the core the
+  tab says «No data from the core» and does not substitute the app's config.
+  The Copy buttons still copy the node from the app's config.
+  (RU: вкладка JSON узла показывает узел таким, каким его держит работающее
+  ядро (Effective); если ядро его изменило — переключатель Effective /
+  Original и список изменений `поле: было → стало` с причиной: цепочка и
+  позиция, тип узла или режим. Туннель не поднят или тег ядру неизвестен —
+  «No data from the core», свой конфиг не подставляется. Кнопки Copy
+  по-прежнему копируют узел из конфига приложения.)
+
+- **Block HTTPS/SVCB records ([details](docs/spec/tasks/755-block-https-svcb-records.md), [#227](https://github.com/Leadaxe/LxBox/issues/227), contract 1.1.173).** Without FakeIP, Chrome took the ECH key from the HTTPS DNS record and hid the site name behind `cloudflare-ech.com`, so a domain rule silently missed and the traffic left by the default route. The DNS settings of a rule get a **Block HTTPS/SVCB records** box: HTTPS/SVCB queries for the rule's domains get an empty answer, the browser sends the name in the clear and the rule matches. The box ticks itself when domains are filled in; it is unavailable without a domain condition; saved rules are not changed. A new preset of the same name (off by default) does it for every domain.
+  (RU: без FakeIP Chrome брал ключ ECH из HTTPS-записи DNS и прятал имя сайта за `cloudflare-ech.com` — правило по домену молча не срабатывало. В DNS-настройках правила — галочка Block HTTPS/SVCB records: пустой ответ на HTTPS/SVCB-запросы доменов правила, браузер шлёт имя открыто. Ставится сама при заполнении доменов, без условия по домену недоступна, сохранённые правила не меняются. Новый одноимённый пресет (выключен по умолчанию) — то же для всех доменов.)
+
+- **An AI assistant can diagnose and manage the network ([details](docs/spec/tasks/750-ai-assistant-network-control.md)).** On Android 16+ the set of functions for system assistants grows from three to ten: an address check by stages (`checkUrl`), the external IP and country of a Direction's exit (`checkExit`), the list of a Direction's exits and switching between them, an app search, and a gateway to a part of the Debug API (`getApiHelp`, `callApi`) — rules, Directions, sources and connections. Reading and checks sit behind «AI assistant control»; changing settings needs the new «Let assistants change settings» switch (App Settings → Automation → AI assistants), off by default. Config, keys, subscription links, backups and logs stay closed. The Debug API gets `/assistant/*` routes for an agent on a computer: network overview, a Direction's exits, the address and exit checks, an app search, which rule catches an app, switching the exit, turning a connection on or off. Guide: [AI assistants and your network](docs/AI_ASSISTANT.md).
+  (RU: ИИ-ассистент на Android 16+ получает десять функций вместо трёх: проверку адреса по стадиям, внешний IP и страну выхода Направления, список выходов и их смену, поиск приложения и шлюз к части Debug API — правила, Направления, источники, подключения. Чтения и проверки — под «AI assistant control»; изменения настроек — под новым тумблером «Let assistants change settings», выключенным по умолчанию. Конфиг, ключи, ссылки подписок, бэкапы и логи закрыты. В Debug API — маршруты `/assistant/*` для агента на компьютере. Гайд: [ИИ-ассистент и ваша сеть](docs/AI_ASSISTANT.ru.md).)
+
+- **TrustTunnel subscriptions and Copy link ([details](docs/spec/tasks/717-trusttunnel-deeplink-uri.md), contract 1.1.176).**
   The address a TrustTunnel server gives out as a subscription
   (`https://user:password@host/path`) is added as any subscription URL: the
   server's answer becomes a `trusttunnel` node, the same one its `tt://` link
@@ -73,65 +573,70 @@
   as HTTP Basic credentials — this now works for any subscription URL with
   credentials in it, and a password with special characters reaches the server
   intact; the password no longer appears in the text of a download error. A
-  `tt://` link that carries only a subscription address is no longer rejected
-  when you paste it, scan it or type it in: it is added as that subscription.
-  Inside a list of links or another subscription such a link is still skipped
-  with `tt_subscription_only`.
-  (RU: Подписки TrustTunnel: адрес, который сервер TrustTunnel выдаёт как
-  подписку (`https://user:password@host/path`), добавляется как любой URL
-  подписки — ответ сервера становится узлом `trusttunnel`, тем же, что дала бы
-  его ссылка `tt://`. Логин и пароль из адреса уходят серверу как HTTP Basic —
-  теперь это работает у любого URL подписки с учётными данными, и пароль со
-  спецсимволами доходит до сервера без искажений; в текст ошибки загрузки
-  пароль больше не попадает. Ссылка `tt://`, несущая только адрес подписки,
-  при вставке, сканировании или вводе больше не отвергается: по ней
-  добавляется эта подписка. Внутри списка ссылок или чужой подписки такая
-  ссылка по-прежнему пропускается с `tt_subscription_only`.)
-- **Three new WireGuard / AmneziaWG settings ([task 758](docs/spec/tasks/758-core-lx36-wg-idle-buffers-connected-socket.md)).** Settings → Core → WireGuard gets **Datagrams per read** (8 by default, about 1 MiB per tunnel; the core's own default 128 costs about 16 MiB, and 1–2 suit dozens of nodes), **MTU-sized send buffers** (a diagnostic switch, on) and **Connected tunnel socket** (more upload for a tunnel with one server, off: not yet tested on a phone that switches between Wi-Fi and mobile data). They apply to tunnels without a detour.
+  `tt://` link that carries only a subscription address is added as that
+  subscription when you paste it, scan it or type it in; inside a list of
+  links or another subscription it is still skipped with
+  `tt_subscription_only`. A `trusttunnel` node that came as an `endpoints[]`
+  entry of a sing-box config gives a `tt://` link on Copy link (and in Debug
+  API `GET /nodes/link`) instead of the JSON text of the entry, with the
+  node's tag as the name.
+  (RU: адрес, который сервер TrustTunnel выдаёт как подписку
+  (`https://user:password@host/path`), добавляется как любой URL подписки —
+  ответ сервера становится узлом `trusttunnel`, тем же, что дала бы его
+  ссылка `tt://`. Логин и пароль из адреса уходят серверу как HTTP Basic —
+  теперь у любого URL подписки с учётными данными, пароль со спецсимволами
+  доходит без искажений и больше не попадает в текст ошибки загрузки. Ссылка
+  `tt://`, несущая только адрес подписки, при вставке, сканировании или вводе
+  добавляет эту подписку; внутри списка ссылок или чужой подписки
+  по-прежнему пропускается с `tt_subscription_only`. Узел `trusttunnel` из
+  записи `endpoints[]` конфига sing-box на Copy link (и в Debug API
+  `GET /nodes/link`) отдаёт ссылку `tt://` вместо текста JSON, имя в ссылке —
+  тег узла.)
+
+- **Three new WireGuard / AmneziaWG settings ([details](docs/spec/tasks/758-core-lx36-wg-idle-buffers-connected-socket.md)).** Settings → Core → WireGuard gets **Datagrams per read** (8 by default, about 1 MiB per tunnel; the core's own default 128 costs about 16 MiB, and 1–2 suit dozens of nodes), **MTU-sized send buffers** (a diagnostic switch, on) and **Connected tunnel socket** (more upload for a tunnel with one server, off: not yet tested on a phone that switches between Wi-Fi and mobile data). They apply to tunnels without a detour.
   (RU: в Settings → Core → WireGuard три новые опции: Datagrams per read (по умолчанию 8 — около 1 МБ на туннель; умолчание самого ядра 128 стоит около 16 МБ, 1–2 — для десятков узлов), MTU-sized send buffers (диагностический, включён) и Connected tunnel socket (быстрее отдача у туннеля с одним сервером; выключен — на телефоне со сменой Wi-Fi и мобильной сети не проверен). Действуют на туннели без detour.)
-
-## [2.25.23] — 2026-11-17
-
-### Added
-
-- **Block HTTPS/SVCB records ([task 755](docs/spec/tasks/755-block-https-svcb-records.md), [#227](https://github.com/Leadaxe/LxBox/issues/227), contract 1.1.173).** Without FakeIP, Chrome took the ECH key from the HTTPS DNS record and hid the site name behind `cloudflare-ech.com`, so a domain rule silently missed and the traffic left by the default route. A rule's DNS & Resolve section gets a **Block HTTPS/SVCB records** box: HTTPS/SVCB queries for the rule's domains get an empty answer, the browser sends the name in the clear and the rule matches. The box ticks itself when domains are filled in; it is unavailable without a domain condition; saved rules are not changed. A new preset of the same name (off by default) does it for every domain.
-  (RU: без FakeIP Chrome брал ключ ECH из HTTPS-записи DNS и прятал имя сайта за `cloudflare-ech.com` — правило по домену молча не срабатывало. В секции DNS & Resolve правила — галочка Block HTTPS/SVCB records: пустой ответ на HTTPS/SVCB-запросы доменов правила, браузер шлёт имя открыто. Ставится сама при заполнении доменов, без условия по домену недоступна, сохранённые правила не меняются. Новый одноимённый пресет (выключен по умолчанию) — то же для всех доменов.)
-- **An AI assistant can diagnose and manage the network ([task 750](docs/spec/tasks/750-ai-assistant-network-control.md)).** On Android 16+ the set of functions for system assistants grows from three to ten: an address check by stages (`checkUrl`), the external IP and country of a Direction's exit (`checkExit`), the list of a Direction's exits and switching between them, an app search, and a gateway to a part of the Debug API (`getApiHelp`, `callApi`) — rules, Directions, sources and connections. Reading and checks sit behind «AI assistant control»; changing settings needs the new «Let assistants change settings» switch (App Settings → Automation → AI assistants), off by default. Config, keys, subscription links, backups and logs stay closed. Guide: [AI assistants and your network](docs/AI_ASSISTANT.md).
-  (RU: ИИ-ассистент на Android 16+ получает десять функций вместо трёх: проверку адреса по стадиям, внешний IP и страну выхода Направления, список выходов и их смену, поиск приложения и шлюз к части Debug API — правила, Направления, источники, подключения. Чтения и проверки — под «AI assistant control»; изменения настроек — под новым тумблером «Let assistants change settings», выключенным по умолчанию. Конфиг, ключи, ссылки подписок, бэкапы и логи закрыты. Гайд: [ИИ-ассистент и ваша сеть](docs/AI_ASSISTANT.ru.md).)
-- **Debug API: `/assistant/*` ([task 750](docs/spec/tasks/750-ai-assistant-network-control.md)).** New routes for an agent on a computer: network overview with work connections and their state, a Direction's exits, the address check (URL Check), the exit check, an app search, which rule catches an app, switching the exit, turning a connection on or off.
-  (RU: Debug API — новые маршруты `/assistant/*` для агента на компьютере: обзор сети с рабочими подключениями и их состоянием, выходы Направления, проверка адреса (URL Check), проверка выхода, поиск приложения, правило для приложения, смена выхода, включение и выключение подключения.)
-
-### Changed
-
-- **DNS options of a rule work with port and protocol filters ([task 755](docs/spec/tasks/755-block-https-svcb-records.md)).** Dedicated server, Fixed IP, Force IPv4 and Block HTTPS were unavailable once a rule had a port, protocol or network filter. Ports of a custom rule now sit on the routing rule instead of its rule-set (the match is the same), and the DNS options apply to the rule's domains on any port and protocol. A Force IPv4 box that was ticked on such a rule and silently did nothing now takes effect.
-  (RU: DNS-опции правила (Dedicated server, Fixed IP, Force IPv4, Block HTTPS) работают и с фильтрами по портам, протоколам и сети — на домены правила на любом порту. Порты правила стоят на маршрутном правиле, а не в его наборе; смысл тот же. Отмеченная раньше, но молча не действовавшая Force IPv4 у такого правила теперь действует.)
-- **Two processes: the tunnel and the window ([task 747](docs/spec/tasks/747-two-processes-ui-bg.md)).** The VPN service with the core runs in the `:bg` process, the window with Flutter in `:ui`; the window does not load the core at all and talks to `:bg` over a provider call and an event pipe. Closing the window ends `:ui` (VPN on: about 240 → 110 MB on the emulator); VPN off and window closed — no process left; VPN off and window open — `:bg` restarts without the core. While the VPN is on a minimised window is kept alive by the service, so background Dart work is unchanged. Cold start of the window about 1.5 s on the emulator. Checked on Android 14 and 16 emulators, not on phones; one unreproduced lost start in about a hundred attempts — the start path now leaves a trace in the log.
-  (RU: сервис VPN с ядром работает в процессе `:bg`, окно с Flutter — в `:ui`; окно ядро не загружает и общается с `:bg` вызовами и каналом событий. Закрытие окна завершает `:ui` (VPN включён: примерно 240 → 110 МБ на эмуляторе); VPN выключен и окно закрыто — процессов нет; VPN выключен и окно открыто — `:bg` перезапускается без ядра. Пока VPN включён, свёрнутое окно удерживается сервисом, фоновая работа Dart не меняется. Холодный старт окна около 1,5 с на эмуляторе. Проверено на эмуляторах Android 14 и 16, на телефонах нет; один невоспроизведённый потерянный старт примерно на сто попыток — путь старта теперь пишет след в журнал.)
-- **Comments in a server's JSON are kept ([task 741](docs/spec/tasks/741-json-comments-kept-in-source.md), [#171](https://github.com/Leadaxe/LxBox/issues/171), contract 1.1.172).** A server pasted or edited as JSON keeps its `//`, `/* */` and `#` comments: the Source tab shows the text as typed after pasting, saving and restoring a backup, and the «Comments were removed.» message is gone. Comments are skipped only when the app reads the JSON; the same server with and without comments is still one server in a backup. A pasted whole config keeps only its nodes, and that text is rebuilt without comments, as before.
-  (RU: комментарии `//`, `/* */` и `#` в JSON сервера сохраняются: вкладка Source показывает текст как набран после вставки, сохранения и восстановления из бэкапа; сообщение «Comments were removed.» убрано.)
-- **A folder's server with an unavailable detour is marked in the list ([task 739](docs/spec/tasks/739-detour-unavailable-node-warning.md)).** Inside a folder, the server whose detour was removed at build now shows the ⚠ «Hop … unavailable: hop removed» line on its own row, not only on the folder and the server's card. Tap it to read what happened; it goes away after the next build once the target is back.
-  (RU: в списке серверов папки ⚠ «Hop … unavailable» теперь стоит у строки того сервера, у которого detour снят при сборке.)
 
 ### Fixed
 
-- **The Detour server window offers replace groups ([task 756](docs/spec/tasks/756-detour-picker-replace-groups.md)).** A subscription or folder replaced with a group could not be picked as a detour for another server; the window now has a Replace groups section with such groups in every mode.
-  (RU: подписку или папку, свёрнутую в группу, нельзя было выбрать как detour для другого сервера; в окне Detour server появился раздел Replace groups с такими группами во всех режимах.)
-- **The «Errors (N)» row no longer hides under the navigation bar ([task 754](docs/spec/tasks/754-errors-row-under-navigation-bar.md)).** With three-button navigation the red row on the main screen was drawn under the system buttons and a tap hit the system button; the row now sits above the bar.
-  (RU: при трёхкнопочной навигации красная строка «Errors (N)» на главном рисовалась под системными кнопками, тап попадал в системную кнопку; теперь строка над панелью.)
-- **Assistant `checkUrl` / `checkExit` while the core is not up ([task 750](docs/spec/tasks/750-ai-assistant-network-control.md)).** They answer «The VPN core is not reachable yet», like `selectExit`, instead of a raw RPC error.
-  (RU: `checkUrl` и `checkExit` до того, как ядро стало доступно, отвечают «The VPN core is not reachable yet», как `selectExit`, а не сырой ошибкой RPC.)
-- **Imported backup shows up at once and is no longer lost ([task 748](docs/spec/tasks/748-backup-import-remounts-scene.md)).** After Settings → Backup → Transfer to desktop → Import, the imported servers did not appear until the app was restarted. Worse, changing anything in the server list before a restart, such as turning a server off, wrote the old list back and the imported servers were gone. The same happened after a regular restore if «Restart now» was not tapped, and after `POST /backup/import` in the Debug API. Now the app reloads its state right after the import and returns to the main screen: everything imported is visible at once and later changes keep it. The running VPN is not stopped; the config is rebuilt like after any settings change.
+- **The VPN notification comes back after it is swiped away ([details](docs/spec/tasks/223-notification-live-labels.md)).** On Android 14 and later the notification of a running VPN can be swiped away or cleared with the rest of the shade (HyperOS does it on "clear all"). The tunnel kept working, but the notification stayed gone until the next connect or node change. It now returns at once while the VPN is on; after Stop it does not come back.
+  (RU: уведомление VPN возвращается, если его смахнуть: на Android 14+ его можно убрать свайпом или очисткой шторки (HyperOS убирает его кнопкой «очистить всё»), туннель продолжал работать, а уведомление не появлялось до переподключения или смены узла. Теперь оно сразу возвращается, пока VPN включён; после Stop не появляется.)
+
+- **The server test of a subscription stopped at the same node with TLS Fragment on ([details](docs/spec/tasks/731-chain-links-namesakes-ping-deadline.md)).** With fragmentation the core waits for the server to acknowledge each piece of the handshake and does not apply the test timeout to that wait, so a server that accepts the connection and then stays silent never got a result. Ten such servers took all test slots, and the counter stopped. The app now stops waiting 3 s after the test timeout, as it already did for the ping with the VPN on, and marks the server as failed.
+  (RU: тест серверов подписки вставал на одном и том же числе при включённом TLS Fragment: ядро ждало от молчащего сервера подтверждения куска рукопожатия мимо таймаута замера, десять таких серверов занимали все слоты теста. Теперь приложение перестаёт ждать через 3 с после таймаута замера, как уже делал пинг при включённом VPN, и отмечает сервер недоступным.)
+
+- **Imported backup shows up at once and is no longer lost ([details](docs/spec/tasks/748-backup-import-remounts-scene.md)).** After Settings → Backup → Transfer to desktop → Import, the imported servers did not appear until the app was restarted. Worse, changing anything in the server list before a restart, such as turning a server off, wrote the old list back and the imported servers were gone. The same happened after a regular restore if «Restart now» was not tapped, and after `POST /backup/import` in the Debug API. Now the app reloads its state right after the import and returns to the main screen: everything imported is visible at once and later changes keep it. The running VPN is not stopped; the config is rebuilt like after any settings change.
   (RU: после импорта LX Backup импортированные серверы не появлялись до перезапуска, а любая правка списка серверов до перезапуска (например, выключить сервер) записывала старый список — импортированное пропадало. То же у обычного restore без «Restart now» и у `POST /backup/import` Debug API. Теперь приложение сразу перечитывает состояние после импорта и возвращается на главный экран: импортированное видно и сохраняется; VPN не останавливается, конфиг пересобирается как после любой смены настроек.)
-- **Format and highlighting for a server JSON that starts with a comment ([task 749](docs/spec/tasks/749-editor-json-leading-comment.md)).** A server pasted as JSON whose first line is a comment (`// …`, `/* … */` or `# …`) keeps that comment on the Source tab since task 741, but the editor did not recognise the text as JSON: no syntax highlighting and no Format item in the ⋮ menu. Leading comments are now skipped when the editor detects the language; WireGuard `.conf` files with `#` comments are still shown as INI.
-  (RU: сервер, вставленный JSON-ом с комментарием в первой строке (`// …`, `/* … */`, `# …`), на вкладке Source был без подсветки и без пункта Format в меню ⋮ — теперь редактор пропускает ведущие комментарии и узнаёт JSON; WireGuard `.conf` с `#`-комментариями по-прежнему INI.)
-- **TV remote leaves text fields ([task 746](docs/spec/tasks/746-tv-text-field-dpad-exit.md)).** On Android TV the remote got stuck in any text field of a form — a rule name, OpenConnect fields, a subscription URL: up and down only moved the cursor, so the buttons and switches below could not be reached. Now up and down leave a one-line field; in a multi-line field they leave from its first or last line. Left and right still move the cursor and leave the field at the start or end of the text. Typing, selection and keyboard shortcuts work as before.
-  (RU: на TV пульт застревал в любом текстовом поле формы — имя правила, поля OpenConnect, URL подписки: ↑/↓ двигали только каретку. Теперь ↑/↓ выводят из однострочного поля, из многострочного — с первой или последней строки; ←/→ двигают каретку и выводят из поля на краю текста.)
-- **TV remote no longer gets stuck in option lists ([task 744](docs/spec/tasks/744-tv-dpad-radio-groups.md), [#222](https://github.com/Leadaxe/LxBox/issues/222)).** In lists of round options — theme and language in App Settings → Appearance, background mode, detour mode, rule type and others — the arrow keys used to pick the next option at once and loop inside the list, so on Android TV the theme changed while you just moved past it and there was no way out with the remote. Arrows now only move the focus and leave the list at its first and last option, like everywhere else; OK, Enter, Space or a tap picks an option. Switching a tab with the mouse or by touch also takes the focus off the hidden tab, so the keys no longer change settings you cannot see.
-  (RU: в списках-переключателях — тема и язык в App Settings → Appearance, фоновый режим, режим detour, тип правила и другие — стрелки сразу выбирали соседний пункт и крутились по кругу: на TV тема менялась при простом перемещении, а выйти из списка пультом было нельзя. Теперь стрелки только двигают фокус и выводят из списка на краях, выбор — OK/Enter/Space или тап. При переключении вкладки мышью или касанием фокус уходит со скрытой вкладки.)
-- **Dependent settings no longer look enabled when they are not in effect ([task 743](docs/spec/tasks/743-disabled-vars-look-off.md), [#171](https://github.com/Leadaxe/LxBox/issues/171)).** In VPN Settings → Core → WireGuard, with «Suspend idle tunnels» off, «Lazy tunnel build» and «Built tunnels limit» are not passed to the core, but the greyed rows kept showing «on» and «12». A greyed row now shows a switch as off and a list as «Not in effect»; the saved value returns when the row becomes active again.
-  (RU: серая строка зависимой настройки больше не показывает сохранённое значение как действующее: переключатель рисуется выключенным, список — «Не действует».)
-- **The path preview no longer shows a detour that was removed ([task 752](docs/spec/tasks/752-detour-path-scheme-removed-hop.md)).** On the Settings tab of a server or folder member, the «Phone → … → Internet» line under **Detour server** kept drawing the path through the chosen detour even when the last build had removed it because the target was unavailable, right next to the ⚠ «Hop … unavailable: hop removed» warning. Now the path is struck through and a ⚠ line under it says the server goes directly. The detour on the Settings tab of a subscription or folder works the same way («nodes connect directly»). The chosen detour is kept, and the line returns to normal after the next build once the target is back.
+- **The Detour server window offers replace groups ([details](docs/spec/tasks/756-detour-picker-replace-groups.md)).** A subscription or folder replaced with a group could not be picked as a detour for another server; the window now has a Replace groups section with such groups in every mode.
+  (RU: подписку или папку, свёрнутую в группу, нельзя было выбрать как detour для другого сервера; в окне Detour server появился раздел Replace groups с такими группами во всех режимах.)
+- **The path preview no longer shows a detour that was removed ([details](docs/spec/tasks/752-detour-path-scheme-removed-hop.md)).** On the Settings tab of a server or folder member, the «Phone → … → Internet» line under **Detour server** kept drawing the path through the chosen detour even when the last build had removed it because the target was unavailable, right next to the ⚠ «Hop … unavailable: hop removed» warning. Now the path is struck through and a ⚠ line under it says the server goes directly. The detour on the Settings tab of a subscription or folder works the same way («nodes connect directly»). The chosen detour is kept, and the line returns to normal after the next build once the target is back.
   (RU: превью пути «Phone → … → Internet» под Detour server больше не рисует путь через detour, снятый последней сборкой (цель недоступна): путь перечёркнут, под ним строка с ⚠ «идёт напрямую»; так же — detour подписки и папки на их вкладке Settings. Выбор detour сохраняется, после пересборки с доступной целью строка возвращается к обычному виду.)
+- **The «Errors (N)» row no longer hides under the navigation bar ([details](docs/spec/tasks/754-errors-row-under-navigation-bar.md)).** With three-button navigation the red row on the main screen was drawn under the system buttons and a tap hit the system button; the row now sits above the bar.
+  (RU: при трёхкнопочной навигации красная строка «Errors (N)» на главном рисовалась под системными кнопками, тап попадал в системную кнопку; теперь строка над панелью.)
+- **Assistant `checkUrl` / `checkExit` while the core is not up ([details](docs/spec/tasks/750-ai-assistant-network-control.md)).** They answer «The VPN core is not reachable yet», like `selectExit`, instead of a raw RPC error.
+  (RU: `checkUrl` и `checkExit` до того, как ядро стало доступно, отвечают «The VPN core is not reachable yet», как `selectExit`, а не сырой ошибкой RPC.)
+- **Format and highlighting for a server JSON that starts with a comment ([details](docs/spec/tasks/749-editor-json-leading-comment.md)).** A server pasted as JSON whose first line is a comment (`// …`, `/* … */` or `# …`) keeps that comment on the Source tab, but the editor did not recognise the text as JSON: no syntax highlighting and no Format item in the ⋮ menu. Leading comments are now skipped when the editor detects the language; WireGuard `.conf` files with `#` comments are still shown as INI.
+  (RU: сервер, вставленный JSON-ом с комментарием в первой строке (`// …`, `/* … */`, `# …`), на вкладке Source был без подсветки и без пункта Format в меню ⋮ — теперь редактор пропускает ведущие комментарии и узнаёт JSON; WireGuard `.conf` с `#`-комментариями по-прежнему INI.)
+- **TV remote leaves text fields ([details](docs/spec/tasks/746-tv-text-field-dpad-exit.md)).** On Android TV the remote got stuck in any text field of a form — a rule name, OpenConnect fields, a subscription URL: up and down only moved the cursor, so the buttons and switches below could not be reached. Now up and down leave a one-line field; in a multi-line field they leave from its first or last line. Left and right still move the cursor and leave the field at the start or end of the text. While the on-screen keyboard is open it keeps the arrows for itself. Typing, selection and keyboard shortcuts work as before.
+  (RU: на TV пульт застревал в любом текстовом поле формы — имя правила, поля OpenConnect, URL подписки: ↑/↓ двигали только каретку. Теперь ↑/↓ выводят из однострочного поля, из многострочного — с первой или последней строки; ←/→ двигают каретку и выводят из поля на краю текста. Пока открыта экранная клавиатура, стрелки принадлежат ей.)
+- **TV remote no longer gets stuck in option lists ([details](docs/spec/tasks/744-tv-dpad-radio-groups.md), [#222](https://github.com/Leadaxe/LxBox/issues/222)).** In lists of round options — theme and language in App Settings → Appearance, background mode, detour mode, rule type and others — the arrow keys used to pick the next option at once and loop inside the list, so on Android TV the theme changed while you just moved past it and there was no way out with the remote. Arrows now only move the focus and leave the list at its first and last option, like everywhere else; OK, Enter, Space or a tap picks an option. Switching a tab with the mouse or by touch also takes the focus off the hidden tab, so the keys no longer change settings you cannot see.
+  (RU: в списках-переключателях — тема и язык в App Settings → Appearance, фоновый режим, режим detour, тип правила и другие — стрелки сразу выбирали соседний пункт и крутились по кругу: на TV тема менялась при простом перемещении, а выйти из списка пультом было нельзя. Теперь стрелки только двигают фокус и выводят из списка на краях, выбор — OK/Enter/Space или тап. При переключении вкладки мышью или касанием фокус уходит со скрытой вкладки.)
+- **Dependent settings no longer look enabled when they are not in effect ([details](docs/spec/tasks/743-disabled-vars-look-off.md), [#171](https://github.com/Leadaxe/LxBox/issues/171)).** In VPN Settings → Core → WireGuard, with «Suspend idle tunnels» off, «Lazy tunnel build» and «Built tunnels limit» are not passed to the core, but the greyed rows kept showing «on» and «12». A greyed row now shows a switch as off and a list as «Not in effect»; the saved value returns when the row becomes active again.
+  (RU: серая строка зависимой настройки больше не показывает сохранённое значение как действующее: переключатель рисуется выключенным, список — «Не действует».)
+
+### Internal
+
+- **Debug API controls the core's `impair` test outbound ([details](docs/spec/tasks/762-debug-api-impair.md)).**
+  `GET /impair/{tag}`, `POST /impair/{tag}/set` and `POST /impair/{tag}/schedule`
+  read and change the line of an `impair` outbound in the running core, for
+  scripted balancing and failure tests; the app has no UI for `impair`. An
+  `impair` node added as a server keeps its tag as written and shows
+  `☠ impair` as its protocol. `POST /subs` returns the final config tags;
+  `PATCH /nodes/{tag}` sets or clears a node's detour.
+  (RU: Debug API управляет тестовым outbound ядра `impair` — линия, расписание, статус на ходу, для тестов балансировки и сбоев; в интерфейсе `impair` нет. Узел `impair` сохраняет тег как передан, протокол в строке узла — `☠ impair`. `POST /subs` отдаёт итоговые теги, `PATCH /nodes/{tag}` ставит и снимает detour узла.)
+- **The boundary between the VPN service and the UI is drawn in the code ([details](docs/spec/tasks/740-architecture-revision-process-boundary.md)).** One owner of the tunnel state, separate core command clients for the service and for the UI; CI checks the architecture boundaries on every push. This is the ground for the two processes above.
+  (RU: граница между сервисом VPN и интерфейсом проведена в коде: один владелец состояния туннеля, отдельные командные клиенты ядра у сервиса и у интерфейса; CI проверяет архитектурные границы на каждом push. На этом стоят два процесса, описанные выше.)
+- Shared contract 1.1.171 → 1.1.184. Core `v1.14.4-lx.35` → `v1.14.4-lx.37`.
+  (RU: общий контракт 1.1.171 → 1.1.184. Ядро `v1.14.4-lx.35` → `v1.14.4-lx.37`.)
 
 ## [2.25.22] — 2026-11-16
 

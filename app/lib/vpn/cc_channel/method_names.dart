@@ -20,12 +20,17 @@ class _CcMethods {
   static const ccGetGroups = 'ccGetGroups';
   static const ccGetOpenConnectStatus = 'ccGetOpenConnectStatus';
   static const ccGetOutbounds = 'ccGetOutbounds';
+  static const ccGetImpairStatus = 'ccGetImpairStatus';
   static const ccGetPool = 'ccGetPool';
   static const ccGetRules = 'ccGetRules';
   static const ccGetRunningConfig = 'ccGetRunningConfig';
+  static const ccGetEffectiveConfig = 'ccGetEffectiveConfig';
+  static const ccGetOutboundConfig = 'ccGetOutboundConfig';
   static const ccGetTailscaleStatus = 'ccGetTailscaleStatus';
   static const ccGetUrlViaOutbound = 'ccGetUrlViaOutbound';
   static const ccGetWireGuardStatus = 'ccGetWireGuardStatus';
+  static const ccScheduleImpair = 'ccScheduleImpair';
+  static const ccSetImpair = 'ccSetImpair';
   static const ccPauseClients = 'ccPauseClients';
   static const ccResumeClients = 'ccResumeClients';
   static const ccResyncForReopen = 'ccResyncForReopen';
@@ -39,6 +44,8 @@ class _CcMethods {
   static const ccStartTailscalePing = 'ccStartTailscalePing';
   static const ccStartTailscaleStatus = 'ccStartTailscaleStatus';
   static const ccStopConnectionTest = 'ccStopConnectionTest';
+  static const ccStopStunTest = 'ccStopStunTest'; // §774
+  static const ccStunTest = 'ccStunTest'; // §774
   static const ccStopOpenConnectCallback = 'ccStopOpenConnectCallback';
   static const ccStopTaildropInbox = 'ccStopTaildropInbox';
   static const ccStopTailscalePing = 'ccStopTailscalePing';
@@ -59,6 +66,7 @@ class _CcMethods {
   static const ccUrlTestOutbound = 'ccUrlTestOutbound';
   static const probeCancel = 'probeCancel';
   static const probeGetUrl = 'probeGetUrl';
+  static const probeStunTest = 'probeStunTest'; // §774
   static const probeStart = 'probeStart';
   static const probeStop = 'probeStop';
   static const probeUrlTest = 'probeUrlTest';

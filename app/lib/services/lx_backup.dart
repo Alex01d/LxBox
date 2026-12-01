@@ -39,6 +39,7 @@ import 'parser/parse_all.dart';
 import 'parser/uri_utils.dart' show newUuidV4;
 import 'platform_features.dart';
 import 'record_vars.dart';
+import 'storage_migration/urltest_mode_names.dart';
 import 'settings_storage.dart' show NativePrefsKeys;
 import 'storage_migration/legacy_autogroup.dart';
 import 'tag_resolver.dart';
@@ -175,7 +176,12 @@ LxBackupFile decodeLxBackup(
   if (version < kLxBackupFormat0x) {
     throw const FormatException('Это не файл LX Backup: нет поля lx_backup');
   }
-  if (version == kLxBackupFormat10 || version == kLxBackupFormat11) {
+  // §773 — файлы до `lx_backup: 4` пишут режим авто-группы прежними
+  // именами (`failover` = Hold).
+  if (version < kLxBackupFormat12) renameLegacyUrltestModes(decoded);
+  if (version == kLxBackupFormat10 ||
+      version == kLxBackupFormat11 ||
+      version == kLxBackupFormat12) {
     return _parse10(
       decoded,
       takenTags: takenTags,

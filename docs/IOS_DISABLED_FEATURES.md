@@ -11,6 +11,7 @@ A hidden setting keeps its stored value, so a backup taken on iOS still restores
 | Tunnel apps tab in Routing | Choose which apps go through the VPN | Hidden | iOS gives an app no list of other apps. Per-app VPN needs MDM, and a profile sets the rules, not the app |
 | Apps section in the rule editor | A rule can match an app | Hidden | Same. iOS does not tell which app opened a connection |
 | App row in URL Check | Test as if a given app connected | Hidden | Same |
+| STUN / NAT test | STUN tab in Diagnostics and STUN island in node diagnostics | Hidden until the iOS bridge is ported | The Swift bridge has no STUN method or event channels. Pavel chose to hide both entry points for this sync (§774, 2026-12-01) |
 | Unknown traffic preset | Traffic with no known app goes direct | Hidden, never applied | iOS reports no owner for any connection, so the rule would catch all tunnel traffic |
 | Auto-start on boot | VPN starts when the device turns on | Hidden | No boot start for an app on iOS |
 | Quick Settings tile, home-screen shortcut | One tap from the shade or icon | Hidden | Android system surfaces |
@@ -53,6 +54,7 @@ A hidden setting keeps its stored value, so a backup taken on iOS still restores
 
 | Feature | State on iOS |
 |---|---|
+| URL Check request controls | New header, user-agent and body-limit values are not forwarded by the Swift `ccStartConnectionTest` bridge yet (§769, §774). The existing check uses its native defaults |
 | Google push (FCM) preset | Off by default. Its default rule matches FCM ports and hosts. The option Limit to Google Play Services adds a package condition that never matches |
 | Tailscale, Taildrop, OpenConnect screens | Native calls not ported. An OpenConnect node adds, starts with the rest and shows `ERR` on a fake server, with no crash. A real server is not tested (§718) |
 | Send to TV | `Scan code` opens the camera on a phone. Sending is not tested, it needs a TV |

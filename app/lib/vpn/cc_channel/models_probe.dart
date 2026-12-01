@@ -61,6 +61,9 @@ class CcGetUrlResult {
     required this.remoteAddr,
     required this.elapsedMs,
     required this.error,
+    this.headers,
+    this.headersTruncated = false,
+    this.redirects = const [],
   });
 
   final int status;
@@ -70,6 +73,17 @@ class CcGetUrlResult {
   final String remoteAddr;
   final int elapsedMs;
   final String error;
+
+  /// Заголовки итогового ответа (ядро SPEC 058 §2.4): имена отсортированы,
+  /// повторы одного имени (Set-Cookie) — отдельными парами. `null` — нативная
+  /// сторона их не передала.
+  final List<(String, String)>? headers;
+
+  /// Часть заголовков отброшена общим лимитом ядра 16 KiB.
+  final bool headersTruncated;
+
+  /// Пройденные редиректы по порядку, до итогового ответа.
+  final List<CcRedirectHop> redirects;
 
   /// Обмен состоялся (ответ получен, любым статусом).
   bool get ok => error.isEmpty;
@@ -82,31 +96,147 @@ class CcGetUrlResult {
     remoteAddr: m['remoteAddr']?.toString() ?? '',
     elapsedMs: _int(m['elapsedMs']),
     error: m['error']?.toString() ?? '',
+    headers: m['headers'] is List ? ccHeaderPairs(m['headers']) : null,
+    headersTruncated: m['headersTruncated'] == true,
+    redirects: [
+      if (m['redirects'] is List)
+        for (final e in m['redirects'] as List)
+          if (e is Map) CcRedirectHop.fromMap(Map<String, dynamic>.from(e)),
+    ],
   );
 }
+
+/// Один пройденный редирект (ядро SPEC 058): запрошенный адрес, 3xx, куда
+/// отправил, адрес соединения и заголовки этого шага (их ядро отбрасывает
+/// первыми, когда кончается лимит; статус и Location остаются).
+class CcRedirectHop {
+  const CcRedirectHop({
+    required this.link,
+    required this.status,
+    required this.location,
+    this.remoteAddr = '',
+    this.headers = const [],
+  });
+
+  final String link;
+  final int status;
+  final String location;
+  final String remoteAddr;
+  final List<(String, String)> headers;
+
+  factory CcRedirectHop.fromMap(Map<String, dynamic> m) => CcRedirectHop(
+    link: m['link']?.toString() ?? '',
+    status: _int(m['status']),
+    location: m['location']?.toString() ?? '',
+    remoteAddr: m['remoteAddr']?.toString() ?? '',
+    headers: ccHeaderPairs(m['headers']),
+  );
+}
+
+/// Заголовки с нативной стороны: список пар `[name, value]`.
+List<(String, String)> ccHeaderPairs(Object? raw) => [
+  if (raw is List)
+    for (final e in raw)
+      if (e is List && e.length == 2) ('${e[0]}', '${e[1]}'),
+];
 
 /// §208 (SPEC 019 V2) — один слот пула round_robin-группы (`getPool`). Слоты
 /// фиксированы по `slot`; нода в слоте может меняться (дотест). `delay`==0 →
 /// мёртвая / не измерена (живая всегда ≥1 — ядро клампит на чтении).
+///
+/// §759 (ядро SPEC 138 §3.9) — состояние самовосстановления узла в слоте:
+/// [quarantined], [connections], [confirmedFailures]. У узла в карантине
+/// `delay` НЕ нулевой (история пробы не стирается), поэтому карантин —
+/// отдельный признак, а не «мёртвый слот». От ядра без этих полей и вне
+/// round_robin все три нулевые.
 class CcPoolSlot {
   const CcPoolSlot({
     required this.slot,
     required this.tag,
     required this.delay,
+    this.quarantined = false,
+    this.connections = 0,
+    this.confirmedFailures = 0,
   });
 
   final int slot;
   final String tag;
   final int delay; // мс, 0 = мёртвая/не измерена
 
+  /// §759 — узел выведен из ротации до следующего прогона / смены сети.
+  final bool quarantined;
+
+  /// §759 — счётчики слота с момента, как узел его занял (ядро делит оба
+  /// пополам на 256 соединениях — это доля, а не итог за всё время).
+  final int connections;
+  final int confirmedFailures;
+
   /// true → нода в слоте жива (есть замер). false → мёртвая/не измерена.
+  /// Карантин сюда не входит: см. [quarantined].
   bool get alive => delay > 0;
 
   factory CcPoolSlot.fromMap(Map<String, dynamic> m) => CcPoolSlot(
     slot: _int(m['slot']),
     tag: m['tag']?.toString() ?? '',
     delay: _int(m['delay']),
+    quarantined: m['quarantined'] == true,
+    connections: _int(m['connections']),
+    confirmedFailures: _int(m['confirmedFailures']),
   );
+}
+
+/// §759 (ядро SPEC 138 §3.9) — пул round_robin-группы вместе с состоянием
+/// самовосстановления группы (`GetPoolState`). От ядра без этих полей и вне
+/// round_robin всё, кроме [slots], нулевое — [hasSelfHealState] == false.
+class CcPoolState {
+  const CcPoolState({
+    this.slots = const [],
+    this.shiftedKeys = 0,
+    this.markedKeys = 0,
+    this.frozen = false,
+    this.frozenSeconds = 0,
+  });
+
+  final List<CcPoolSlot> slots;
+
+  /// Ключи закрепления, сдвинутые со своего слота.
+  final int shiftedKeys;
+
+  /// Ключи с пометкой «проблема в адресе».
+  final int markedKeys;
+
+  /// Самовосстановление заморожено: 15 с после пробуждения, смены сети или
+  /// скачка часов (ядро ничего не выводит, повтор через другой слот работает).
+  final bool frozen;
+
+  /// Остаток заморозки, с, округлён вверх (ядро lx.37-rc.1: при [frozen] ≥ 1).
+  final int frozenSeconds;
+
+  /// Есть что показать в шапке пула.
+  bool get hasSelfHealState => shiftedKeys > 0 || markedKeys > 0 || frozen;
+
+  /// Разбор ответа канала. Две формы: список слотов (нативная часть на ядре
+  /// без `GetPoolState`) и карта `{slots, shiftedKeys, markedKeys, frozen,
+  /// frozenSeconds}`.
+  factory CcPoolState.fromWire(Object? wire) {
+    if (wire is List) {
+      return CcPoolState(slots: _slots(wire));
+    }
+    if (wire is Map) {
+      final rawSlots = wire['slots'];
+      return CcPoolState(
+        slots: rawSlots is List ? _slots(rawSlots) : const [],
+        shiftedKeys: _int(wire['shiftedKeys']),
+        markedKeys: _int(wire['markedKeys']),
+        frozen: wire['frozen'] == true,
+        frozenSeconds: _int(wire['frozenSeconds']),
+      );
+    }
+    return const CcPoolState();
+  }
+
+  static List<CcPoolSlot> _slots(List<dynamic> raw) =>
+      [for (final m in raw) CcPoolSlot.fromMap(CcChannel._asMap(m))];
 }
 
 /// §312 — член DNS-группы из `getDNSGroups` (kernel SPEC 035, схема v3).
@@ -169,24 +299,50 @@ class CcDnsGroup {
 }
 
 /// §4.7 — правило из `getRules` (route+DNS).
+///
+/// §771 (ядро SPEC 167) — [index]: позиция в своём списке работающего конфига
+/// (`route.rules` / `dns.rules`), у записи финала — длина списка;
+/// [matchCount] — срабатываний с последнего старта ядра (нули тоже).
+/// [isFinal] — запись финала в конце каждого списка. Старое ядро отдаёт нули и
+/// финала не отдаёт.
 class CcRule {
   const CcRule({
     required this.type,
     required this.payload,
     required this.action,
     required this.isDNS,
+    this.index = 0,
+    this.matchCount = 0,
+    this.upload = 0,
+    this.download = 0,
   });
 
   final String type;
   final String payload;
   final String action;
   final bool isDNS;
+  final int index;
+  final int matchCount;
+  final int upload;
+  final int download;
+
+  bool get isFinal => type == 'final';
+
+  /// Глагол действия: `route(proxy)` → `route`, `reject(drop)` → `reject`.
+  String get verb {
+    final i = action.indexOf('(');
+    return i < 0 ? action : action.substring(0, i);
+  }
 
   factory CcRule.fromMap(Map<String, dynamic> m) => CcRule(
     type: m['type']?.toString() ?? '',
     payload: m['payload']?.toString() ?? '',
     action: m['action']?.toString() ?? '',
     isDNS: m['isDNS'] == true,
+    index: _int(m['index']),
+    matchCount: _int(m['matchCount']),
+    upload: _int(m['upload']),
+    download: _int(m['download']),
   );
 }
 

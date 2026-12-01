@@ -16,8 +16,7 @@ import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../builder/node_link_pool.dart';
 import '../builder/node_link_resolve.dart';
-import '../contract/chain_strip.dart';
-import '../contract/registry_warning.dart';
+import 'chain_takeover.dart';
 import '../l10n/locale_controller.dart';
 import 'chain_hop_candidate.dart';
 
@@ -72,16 +71,13 @@ enum ChainIssueCode {
   /// Позиция — цепочка, объявленная НИЖЕ по списку (ссылка вперёд).
   forwardChainReference,
 
-  /// Цепочка снимает ключ каталога strip, а звено этот путь требует
-  /// (`on_hop_required` реестра, §57): сборка снимет ключ с патча, цепочка
-  /// соберётся. Текст — код реестра (`chain_strip_utls_on_reality` и т.п.).
-  stripKeptForHop,
-
   /// Позиция 0 со своим detour: реальный путь ДЛИННЕЕ показанного.
   detourAtEntry,
 
-  /// Позиции ≥1 со своим detour: ядро перезапишет его безусловно.
-  detourIgnoredOnLink,
+  /// Узел позиции ≥ 1 (сам или лист группы там) со своим detour, не равным
+  /// позиции ниже: ядро заменяет его на путь через позицию ниже везде, не
+  /// только в цепочке (доработка 29.11, LxBox#233). Одна находка на узел.
+  detourReplaced,
 
   /// Позиции, которых больше нет среди целей.
   missingHops,
@@ -91,6 +87,13 @@ enum ChainIssueCode {
 
   /// Имя цепочки пустое.
   tagEmpty,
+
+  /// Одному узлу или группе нужен один путь: кольцо, конфликт с другой
+  /// позицией или цепочкой, кольцо через detour, занятый тег хопа; к тому же
+  /// коду — фиксированный локальный порт у узла позиции ≥ 1 (§761). Ядро
+  /// такой конфиг не грузит, сборка цепочку выбросит; подсказка — что
+  /// сделать.
+  onePath,
 }
 
 /// Одна находка формы.
@@ -121,7 +124,13 @@ class ChainFormContext {
     this.targetsKnown = false,
     this.takenTags = const {},
     this.originalTag = '',
+    this.bodies = const {},
   });
+
+  /// §761 — узлы, группы и цепочки последнего собранного конфига: по ним
+  /// форма проверяет то же, что сборка (`planChainTakeover`). Пусто —
+  /// проверка не делается.
+  final ChainBodies bodies;
 
   /// Кандидаты по тегу (см. [chainHopLookup]).
   final Map<String, ChainHopCandidate> candidates;
@@ -145,8 +154,7 @@ class ChainFormState {
   const ChainFormState({
     required this.tag,
     required this.hops,
-    this.stripEvasion,
-    this.strip = const {},
+    this.enabled = true,
   });
 
   /// [pool] и [lists] — показ позиций-ссылок финальными тегами (§439,
@@ -157,16 +165,17 @@ class ChainFormState {
     NodeLinkTargets? pool,
     List<ServerList> lists = const [],
   })  : tag = c.tag,
-        hops = [for (final h in c.hops) nodeLinkDisplay(h, pool, lists: lists)],
-        stripEvasion = c.stripEvasion,
-        strip = c.strip;
+        enabled = c.enabled,
+        hops = [for (final h in c.hops) nodeLinkDisplay(h, pool, lists: lists)];
 
   final String tag;
 
+  /// Включена ли цепочка: выключенную сборка не эмитит, и ядро ничей
+  /// `detour` не заменяет.
+  final bool enabled;
+
   /// Позиции финальными тегами.
   final List<String> hops;
-  final bool? stripEvasion;
-  final Map<String, bool> strip;
 }
 
 /// §393 C6 — всё, что форма нашла в [state], в порядке показа.
@@ -278,23 +287,9 @@ List<ChainFormIssue> validateChainForm(
     ));
   }
 
-  // §57 — звено требует снимаемый путь (`on_hop_required`): решает движок
-  // реестра, форма только показывает. Не блокирует — сборка снимет ключ с
-  // патча и цепочку соберёт.
-  final unstrips = chainHopUnstrips(
-    stripEvasion: state.stripEvasion,
-    patch: state.strip,
-    hops: [for (final h in hops) (h, ctx.candidates[h]?.body)],
-  );
-  final lang = registryLangForTag(LocaleController.I.effectiveTag);
-  for (final u in unstrips) {
-    soft.add(ChainFormIssue(
-      code: ChainIssueCode.stripKeptForHop,
-      level: ChainIssueLevel.warning,
-      message: registryText(u.code, lang, params: {'target': u.target}),
-      hops: [u.target],
-    ));
-  }
+  // §761 — один путь на узел или группу: то, что сборка не разведёт копиями.
+  final onePath = _onePathIssue(state, ctx);
+  if (onePath != null) blocking.add(onePath);
 
   // Имя: пустое или занятое — два outbound'а с одним тегом ядро не принимает.
   final tag = state.tag.trim();
@@ -361,20 +356,21 @@ List<ChainFormIssue> validateChainForm(
       hops: [hops[0]],
     ));
   }
-  final detoured = <String>[];
-  for (var i = 1; i < hops.length; i++) {
-    if ((ctx.candidates[hops[i]]?.detour ?? false) && !detoured.contains(hops[i])) {
-      detoured.add(hops[i]);
-    }
-  }
-  if (detoured.isNotEmpty) {
+  // Доработка 29.11 — detour, который ядро заменит путём через позицию ниже
+  // везде, а не только в цепочке. Только у цепочки, которая соберётся:
+  // включена, без блокирующих находок и потерянных позиций.
+  final replaced = blocking.isEmpty &&
+          state.enabled &&
+          !soft.any((i) => i.code == ChainIssueCode.missingHops)
+      ? chainFormDetourOverrides(state, ctx.bodies,
+          originalTag: ctx.originalTag)
+      : const <ChainDetourOverride>[];
+  for (final o in replaced) {
     soft.add(ChainFormIssue(
-      code: ChainIssueCode.detourIgnoredOnLink,
-      level: ChainIssueLevel.info,
-      message: getLocalText.s("Positions %s have their own detour — it does not apply inside a chain: "
-        "a link always dials through the previous position. The path is exactly "
-        "as shown.", _list(detoured)),
-      hops: detoured,
+      code: ChainIssueCode.detourReplaced,
+      level: ChainIssueLevel.warning,
+      message: chainDetourOverrideMessage(o),
+      hops: [o.via],
     ));
   }
 
@@ -426,3 +422,132 @@ bool chainFormCanSave(List<ChainFormIssue> issues) =>
     !issues.any((i) => i.blocks);
 
 String _list(List<String> tags) => tags.join(', ');
+
+/// §761 — проверка сборки по последнему собранному конфигу [bodies]:
+/// цепочка [state] встаёт последней, прочие цепочки конфига держат свои
+/// места. Отказ — кольцо, конфликт и прочее, из-за чего сборка цепочку
+/// выбросит; `null` — цепочка собирается. [originalTag] — прежний тег
+/// цепочки: её же экземпляр в конфиге не считается чужим.
+///
+/// Одна проверка на редактор и на плашку главного экрана
+/// (`chain_trouble_state.dart`).
+ChainTakeoverFailure? chainOnePathFailure(
+  ChainFormState state,
+  ChainBodies bodies, {
+  String originalTag = '',
+}) {
+  if (bodies.isEmpty || state.hops.length < 2) return null;
+  final (:tag, :local, :chains) = _withFormChain(state, bodies, originalTag);
+  return checkChainTakeover(local, chains)
+      .where((f) => f.chain == tag)
+      .firstOrNull;
+}
+
+/// Конфиг [bodies] с цепочкой формы [state] последней: прочие цепочки
+/// держат свои места, прежний экземпляр ([originalTag]) снят.
+({String tag, ChainBodies local, List<String> chains}) _withFormChain(
+  ChainFormState state,
+  ChainBodies bodies,
+  String originalTag,
+) {
+  final tag = state.tag.trim().isEmpty ? originalTag : state.tag.trim();
+  final local = <String, ({String section, Map<String, dynamic> body})>{
+    for (final e in bodies.entries)
+      if (e.key != originalTag && e.key != tag) e.key: e.value,
+  };
+  local[tag] = (
+    section: 'outbounds',
+    body: {'tag': tag, 'type': 'chain', 'outbounds': [...state.hops]},
+  );
+  final others = [
+    for (final e in local.entries)
+      if (e.value.body['type'] == 'chain' && e.key != tag) e.key,
+  ];
+  return (tag: tag, local: local, chains: [...others, tag]);
+}
+
+/// Доработка 29.11 — узлы цепочки формы [state], которым ядро заменит
+/// собственный `detour` ([chainDetourOverrides] по [bodies] с этой
+/// цепочкой последней). Выключенная цепочка — пусто.
+List<ChainDetourOverride> chainFormDetourOverrides(
+  ChainFormState state,
+  ChainBodies bodies, {
+  String originalTag = '',
+}) {
+  if (!state.enabled || bodies.isEmpty || state.hops.length < 2) {
+    return const [];
+  }
+  final (:tag, :local, :chains) = _withFormChain(state, bodies, originalTag);
+  return [
+    for (final o in chainDetourOverrides(local, chains))
+      if (o.chain == tag) o,
+  ];
+}
+
+/// Строка редактора: узел, его собственный `detour` и позиция ниже, через
+/// которую он пойдёт. Позиции — с 1.
+String chainDetourOverrideMessage(ChainDetourOverride o) => o.viaGroup
+    ? getLocalText.s(
+        "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
+        o.node, o.via, o.detour!, o.position, o.prev)
+    : getLocalText.s(
+        "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
+        o.node, o.detour!, o.position, o.prev);
+
+/// Что не так и что сделать — для находки формы и для плашки главного
+/// экрана. `null` — отказ, который форма называет своей находкой (повтор,
+/// вложенная цепочка): на плашку он не идёт.
+///
+/// Обе цепочки называются по тегу — одинаково в редакторе и на плашке.
+String? chainOnePathMessage(ChainTakeoverFailure f) {
+  final p = f.position + 1;
+  final op = f.otherPosition + 1;
+  final hint = f.copyHint;
+  return switch (f.fault) {
+    ChainTakeoverFault.ring when hint != null && hint.position == 0 =>
+      getLocalText.s(
+          "\"%s\" at position %d is also inside \"%s\" at the entry — make a copy of \"%s\" without \"%s\" for the entry.",
+          f.tag, p, hint.group, hint.group, f.tag),
+    ChainTakeoverFault.ring when hint != null => getLocalText.s(
+        "\"%s\" is the entry and also inside \"%s\" at position %d — make a copy of \"%s\" without \"%s\" for this position.",
+        f.tag, hint.group, hint.position + 1, hint.group, f.tag),
+    ChainTakeoverFault.twoPositions when hint != null => getLocalText.s(
+        "\"%s\" is at positions %d and %d — make a copy of \"%s\" without \"%s\" for position %d.",
+        f.tag, op, p, hint.group, f.tag, hint.position + 1),
+    ChainTakeoverFault.otherChain => getLocalText.s(
+        "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.",
+        f.tag, f.otherChain, op, f.chain, p, f.tag),
+    ChainTakeoverFault.detourRing => getLocalText.s(
+        "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.",
+        f.chain, f.tag, f.via, f.via),
+    ChainTakeoverFault.localPort when f.via == f.tag => getLocalText.s(
+        "\"%s\" at position %d of chain \"%s\" has a fixed local port (%s) — remove the port from the node, or put a copy of the node without the port at this position.",
+        f.tag, p, f.chain, f.fields.join(', ')),
+    ChainTakeoverFault.localPort => getLocalText.s(
+        "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a fixed local port (%s) — remove the port from the node, or use a copy of the node without the port in \"%s\".",
+        f.tag, f.via, p, f.chain, f.fields.join(', '), f.via),
+    ChainTakeoverFault.hopTagTaken => getLocalText.s(
+        "The tag \"%s\" is taken by a node or group; the chain needs it for its hop — rename that node.",
+        f.tag),
+    // Повтор и вложенную цепочку форма называет своими находками выше;
+    // кольцо без группы (узел стоит позицией дважды) — тот же повтор.
+    _ => null,
+  };
+}
+
+ChainFormIssue? _onePathIssue(ChainFormState state, ChainFormContext ctx) {
+  final f =
+      chainOnePathFailure(state, ctx.bodies, originalTag: ctx.originalTag);
+  if (f == null) return null;
+  final message = chainOnePathMessage(f);
+  if (message == null) return null;
+  return ChainFormIssue(
+    code: ChainIssueCode.onePath,
+    level: ChainIssueLevel.blocking,
+    message: message,
+    hops: [
+      for (final h in {f.via, f.otherVia, f.tag})
+        if (state.hops.contains(h)) h,
+    ],
+  );
+}

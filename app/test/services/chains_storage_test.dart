@@ -106,14 +106,10 @@ void main() {
         tag: 'via-de',
         enabled: false,
         hops: [NodeLink(tag: 'home'), NodeLink(tag: 'de-exit')],
-        idleTimeout: '10m',
-        stripEvasion: false,
       ));
       final got = (await SettingsStorage.getChains()).single;
       expect(got.enabled, isFalse);
       expect(got.hops, const [NodeLink(tag: 'home'), NodeLink(tag: 'de-exit')]);
-      expect(got.idleTimeout, '10m');
-      expect(got.stripEvasion, isFalse);
 
       expect(() => SettingsStorage.updateChain(const SourceChain(tag: 'nope')),
           throwsA(isA<StateError>()));
@@ -178,9 +174,6 @@ void main() {
       const c = SourceChain(
         tag: 'tuned',
         hops: [NodeLink(tag: 'a'), NodeLink(tag: 'b')],
-        idleTimeout: '0s',
-        stripEvasion: false,
-        strip: {'tls.utls': true},
         rewrite: {
           'vless': {'flow': null},
         },
@@ -644,7 +637,7 @@ void main() {
       expect((await SettingsStorage.getChains()).single.hops, const [NodeLink(tag: 'a'), NodeLink(tag: 'b')]);
       final file = await readFile();
       expect(file.containsKey('chains'), isFalse);
-      expect(file['storage_version'], 1);
+      expect(file['storage_version'], 2);
     });
   });
 }
