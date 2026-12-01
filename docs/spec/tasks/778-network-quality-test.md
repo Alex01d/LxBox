@@ -2,10 +2,13 @@
 
 | | |
 |---|---|
-| **Статус** | Draft |
+| **Статус** | In progress |
 | **Дата** | 2026-12-01 |
 | **Повод** | Владелец 01.12.2026 (сессия ядра, через ai PM): «пусть появится интерфейс в приложениях под нее» — под тест качества сети ядра `StartNetworkQualityTest`. Решения по виду и границам — ai PM. |
 | **Связанные** | 774 (STUN-тест и файл целей диагностики), 687 (раздел Diagnostics), 015F / 634 (Speed Test) |
+
+Спека, макет и строки утверждены ai PM 01.12.2026 (вкладка «Network Quality»; если на
+360 dp или шрифте 1.5 не влезает — «Quality»).
 
 ## Проблема
 
@@ -49,8 +52,8 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 │ noticeable on mobile data.                            │
 │ [ ▶ Run ]                                             │
 │                                                       │
-│ Download        84.2 Mbps                             │
-│ Upload          21.7 Mbps   low accuracy              │
+│ Download speed  84.2 Mbps                             │
+│ Upload speed    21.7 Mbps   low accuracy              │
 │ Download RPM    642                                   │
 │ Upload RPM      310         low accuracy              │
 │ Idle latency    48 ms                                 │
@@ -71,7 +74,7 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
   его нет, тест там короткий). Под кнопкой фаза: `Measuring idle latency…` →
   `Measuring download…` → `Measuring upload…`; цифры обновляются по мере прихода.
 - **Итог** — строки, как у STUN (подпись слева, значение справа):
-  `Download` / `Upload` — Мбит/с с одним знаком (`84.2 Mbps`; ≥ 1000 — `1.2 Gbps`),
+  `Download speed` / `Upload speed` (как у лаунчера) — Мбит/с с одним знаком (`84.2 Mbps`; ≥ 1000 — `1.2 Gbps`),
   `Download RPM` / `Upload RPM` — целое, `Idle latency` — `48 ms`.
   У цифры с точностью low — серая пометка `low accuracy` (medium и high без пометки).
   Ниже — `Through <узел>`.
@@ -89,7 +92,8 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 ]
 ```
 
-Порядок — порядок в списке; первая запись — по умолчанию. Файл общий с лаунчером байт в
+Порядок — порядок в списке; первая запись — по умолчанию. Ключ необязательный: нет его — список пуст, по
+умолчанию — Apple. Файл общий с лаунчером байт в
 байт: тот же ключ — сессии лаунчера (интерфейса теста там пока нет, ключ просто лежит).
 
 ### 3. Мост
@@ -100,6 +104,12 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 закрывает сессию; остановка клиента ядра гасит тест. Вызовы окна:
 `ccNetworkQualityTest(configUrl, tag, maxRuntimeSeconds)` (долгий), `ccStopNetworkQualityTest`.
 Dart: методы в `CcChannel`, сервис `NetworkQualityChecker` (экраны в канал ядра не ходят).
+
+### iOS branch, 2026-12-01
+
+Pavel chose to include this task's shared changes while hiding Network Quality on iOS until its native bridge is ported, matching the STUN decision in §774. Android retains all four Diagnostics tabs. iOS retains URL Check and Speed Test; an initial request for either hidden tab falls back to URL Check, and an initial Speed Test request still selects Speed Test.
+
+Docs to update: `docs/IOS_DISABLED_FEATURES.md`. Verification covers hidden iOS entry points, initial tab mapping and retained Android tabs.
 
 ## Вне задачи
 
@@ -122,3 +132,27 @@ Dart: методы в `CcChannel`, сервис `NetworkQualityChecker` (экр�
   5. VPN выключен — `Start VPN to run a check`, Run неактивен; выключение VPN во время теста
      обрывает его.
   6. ru: тексты переведены.
+
+## Доработка: история проверок во вкладках STUN и Network Quality
+
+Решение владельца 01.12.2026 (через ai PM): история, как в URL Check (задача 765), — во
+вкладках STUN [UDP] и Network Quality раздела Diagnostics. Остров STUN в диагностике узла —
+без истории.
+
+- Блок `History` внизу вкладки: до 20 записей, новые сверху, только в памяти до
+  перезапуска приложения. Каждый запуск — своя запись (и повтор того же сервера/узла).
+- Строка — как в URL Check: значок итога, первая строка — что проверяли, вторая —
+  `ЧЧ:ММ · итог` цветом итога.
+- Нажатие на строку — сохранённый результат вверху вкладки без нового прогона, параметры
+  (сервер/конфиг, Through) встают в поля, над результатом `Saved result from ЧЧ:ММ`. Новый
+  Run или смена поля снимают сохранённый результат.
+- Хранилище — общее `DiagnosticsHistory<T>` (у URL Check — оно же), строка и заголовок блока
+  — общий виджет; три вкладки различаются только записью.
+
+| Вкладка | Первая строка | Итог (вторая строка) | Значок |
+|---|---|---|---|
+| STUN | `stun.l.google.com:19302 · Germany #3` (`Core: routing rules` при пустом теге) | `203.0.113.7:41822 · Restricted NAT`; тип не определён — только адрес; ошибка — её текст | Open/Restricted — успех; Symmetric, тип не определён, частичный итог — предупреждение; ошибка — ошибка |
+| Network Quality | узел (`Germany #3`) | `↓ 84.2 Mbps · ↑ 21.7 Mbps`; ошибка — её текст; Stop — `Stopped` | итог — успех; есть `low accuracy` — предупреждение; ошибка — ошибка; Stop — нейтральный |
+
+Новые строки: `Open NAT`, `Restricted NAT`, `Symmetric NAT`, `↓ %s · ↑ %s`. Уже есть:
+`History`, `Saved result from %s`, `Stopped`.

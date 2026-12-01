@@ -12,6 +12,7 @@ A hidden setting keeps its stored value, so a backup taken on iOS still restores
 | Apps section in the rule editor | A rule can match an app | Hidden | Same. iOS does not tell which app opened a connection |
 | App row in URL Check | Test as if a given app connected | Hidden | Same |
 | STUN / NAT test | STUN tab in Diagnostics and STUN island in node diagnostics | Hidden until the iOS bridge is ported | The Swift bridge has no STUN method or event channels. Pavel chose to hide both entry points for this sync (§774, 2026-12-01) |
+| Network Quality test | Network Quality tab in Diagnostics | Hidden until the iOS bridge is ported | The Swift bridge has no Network Quality method or event channel. Pavel chose the same hiding rule as STUN (§778, 2026-12-01) |
 | Unknown traffic preset | Traffic with no known app goes direct | Hidden, never applied | iOS reports no owner for any connection, so the rule would catch all tunnel traffic |
 | Auto-start on boot | VPN starts when the device turns on | Hidden | No boot start for an app on iOS |
 | Quick Settings tile, home-screen shortcut | One tap from the shade or icon | Hidden | Android system surfaces |

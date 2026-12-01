@@ -20,6 +20,8 @@ class PlatformFeatures {
 
   static bool get canRunStunTest => !isIos;
 
+  static bool get canRunNetworkQualityTest => !isIos;
+
   static bool isPresetDisabled(String presetId) =>
       isIos && presetId == _unknownTrafficPreset;
 }
