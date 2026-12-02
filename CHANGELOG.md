@@ -20,6 +20,32 @@
   ([task 713](docs/spec/tasks/713-ios-flows-from-android.md)).** Autocorrect
   and smart punctuation are off in those fields.
 
+### Changed
+
+- **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  A subscription of 2,000 links or more is parsed in parts on several cores.
+  On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list
+  is the same. Rule conditions are prepared once instead of on every node.
+  (RU: Большие подписки разбираются быстрее. Подписка от 2000 ссылок
+  разбирается по частям на нескольких ядрах: на 6000 ссылок — 0,9–1,6 с
+  вместо 1,5–1,9 с, список узлов тот же. Условия правил готовятся один раз,
+  а не на каждом узле.)
+- **The app log keeps the last 1,000 lines instead of 300, and records how long each subscription refresh and the app start took.**
+  (RU: Журнал приложения хранит последние 1000 строк вместо 300 и записывает,
+  сколько заняли каждое обновление подписки и запуск приложения.)
+- **The home screen header scrolls away with the node list when the list would show fewer than 4 rows ([details](docs/spec/tasks/780-home-header-scrolls-when-short.md)).**
+  This happens in landscape on a phone, with a large font or in split screen.
+  The title, Start/Stop, Direction, traffic and the Nodes line then scroll
+  together with the nodes in one list, with tighter spacing; on a wide screen
+  Start/Stop and Direction share one line. All controls stay the same.
+  Otherwise the header stays pinned as before.
+  (RU: Шапка главной уезжает вместе со списком узлов, если под ней поместилось
+  бы меньше 4 строк: в альбомной на телефоне, при крупном шрифте или в
+  split-screen. Заголовок, Start/Stop, Direction, трафик и строка Nodes
+  прокручиваются вместе с узлами, отступы меньше; на широком экране Start/Stop
+  и Direction стоят в одной строке. Все элементы на месте. В остальных случаях
+  шапка закреплена, как раньше.)
+
 ## [2.26.1] — 2026-12-01
 
 ### Added

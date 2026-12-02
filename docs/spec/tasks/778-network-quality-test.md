@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Статус** | In progress |
+| **Статус** | Done |
 | **Дата** | 2026-12-01 |
 | **Повод** | Владелец 01.12.2026 (сессия ядра, через ai PM): «пусть появится интерфейс в приложениях под нее» — под тест качества сети ядра `StartNetworkQualityTest`. Решения по виду и границам — ai PM. |
 | **Связанные** | 774 (STUN-тест и файл целей диагностики), 687 (раздел Diagnostics), 015F / 634 (Speed Test) |
@@ -38,7 +38,9 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 
 ### 1. Вкладка Network Quality
 
-Раздел Diagnostics: **URL Check | STUN [UDP] | Network Quality | Speed Test**. Устройство —
+Раздел Diagnostics: **URL Check | STUN [UDP] | Network Quality | Speed Test**. Четыре вкладки не
+влезают по ширине даже на 411 dp (эмулятор), поэтому полоса вкладок прокручивается
+(`isScrollable`, как у Routing и настроек), подписи не режутся. Устройство —
 как у вкладки STUN: путь, запуск, ход с цифрами, итог. Только при включённом VPN (боевое
 ядро); выключение VPN или уход с вкладки обрывает тест.
 
@@ -156,3 +158,26 @@ Docs to update: `docs/IOS_DISABLED_FEATURES.md`. Verification covers hidden iOS 
 
 Новые строки: `Open NAT`, `Restricted NAT`, `Symmetric NAT`, `↓ %s · ↑ %s`. Уже есть:
 `History`, `Saved result from %s`, `Stopped`.
+
+## Итог проверки (эмулятор, 01.12.2026)
+
+Сборки CI `5deac9ef9` (dev.5) и `a593943da` (dev.6, прокрутка вкладок):
+
+- Network Quality через MASQUE и через группу — итог за 18–26 с; фазы и цифры по ходу,
+  Stop, выключение VPN, кривой и чужой Config — как в спеке. VLESS не проверен: стенд
+  сбрасывает Reality. Цифры низкие, как у Speed Test через тот же узел (стенд).
+- История в STUN, Network Quality и URL Check: строки, цвета, «Saved result from», поля
+  подставляются; переживает уход из Diagnostics, после перезапуска пуста; ru переведено.
+- Вкладки: подписи целиком на 411 dp, 360 dp и 360 dp со шрифтом 1.5, полоса листается.
+- Остаётся как есть: «Stopped» синим (как у URL Check, общий блок), нулевые цифры не
+  показываются, «Stop» и «ms» в ru — общие старые ключи.
+
+Решение ai PM 01.12.2026 (через сессию лаунчера, коммит лаунчера `a241c8d5`): вторая запись
+`network_quality_configs` — `Cloudflare`
+(`https://aim.cloudflare.com/responsiveness/api/v1/config`); Apple остаётся первой и по
+умолчанию. Файл совпадает с лаунчером байт в байт.
+
+Правка владельца 01.12.2026 (через ai PM): поля вкладки — одинаково, друг под другом. Config
+(и Server на вкладке STUN) — с подписью в рамке и на всю ширину, как Through
+(`VarTextField.boxedLabel`); ▾ остаётся. Остров STUN в диагностике узла — без изменений: там
+поле в паре с Endpoint того же вида.
