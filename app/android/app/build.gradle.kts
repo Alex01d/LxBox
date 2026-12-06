@@ -61,7 +61,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.leadaxe.lxbox"
+        applicationId = "com.leadaxe.lxbox.qrtest"
         // Android 7.0 (API 24) minimum — §233. Это абсолютный пол: Flutter
         // 3.41.x поддерживает минимум API 24, libbox.aar требует 23.
         // Приоритет тестирования и поддержки — 11+ (primary target window).

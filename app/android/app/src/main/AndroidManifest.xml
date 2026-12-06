@@ -240,7 +240,7 @@
             android:label="@string/clip_window_label"
             android:icon="@mipmap/ic_launcher"
             android:excludeFromRecents="true"
-            android:taskAffinity="com.leadaxe.lxbox.taildrop.clip"
+            android:taskAffinity="${applicationId}.taildrop.clip"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"

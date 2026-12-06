@@ -49,3 +49,11 @@ The existing import confirmation and transfer-code validation still apply.
 - Targeted Dart formatting and Flutter analysis of `qr_scan_screen.dart`
   pass without issues.
 - Not checked on the emulator or a physical phone; no local APK build.
+
+## Test APK (test branch only)
+
+Build the scanner fix on the user fork branch `codex/qr-scanner-test` with
+application ID `com.leadaxe.lxbox.qrtest`, label `L×Box QR Test` and the
+existing arm64 CI APK job. Keep the native namespace and Flutter channel
+namespace unchanged. No release, AAB, store upload or release signing.
+The production package and the local develop checkout are unaffected.
