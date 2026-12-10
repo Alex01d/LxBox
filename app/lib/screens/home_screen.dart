@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/source_update_notice.dart';
 import '../services/chains/chain_trouble_state.dart';
 import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
@@ -187,6 +188,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // него и rebuild'ит (`setState`) на каждый `notifyListeners`.
   late final NodeFilterViewModel _filter;
 
+  /// Задача 083 (03.12.2026) — подписка на удаление Направления: его набор
+  /// фильтров забывается и в памяти.
+  StreamSubscription<String>? _directionDeletedSub;
+
   // §070 frozen-sort cache живёт в presenter'е (создаётся один раз в
   // initState → переживает rebuild'ы, cache-семантика идентична оригиналу).
   late final NodeListPresenter _nodeList;
@@ -240,13 +245,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // ядро читает файл при старте) → пересобрать. Без reload: рвать рабочий
     // туннель ради обновлённого списка блокировок не стоит, новый файл
     // подхватится на ближайшем старте.
-    _ruleSetAutoUpdater.bindOnChanged(
-        () => _reactToSubscriptionUpdate(reload: false));
+    // 801 (часть 2) — итог автообновления: плашка, а если туннель при этом
+    // перезапустился сам (автоперезапуск) — всплывашка.
+    _ruleSetAutoUpdater.bindOnChanged(() async {
+      final reloadsBefore = _controller.reloadCount;
+      await _reactToSubscriptionUpdate(reload: false);
+      _announceAutoUpdate(
+          ruleSets: true, reloaded: _controller.reloadCount != reloadsBefore);
+    });
     // §323 — реакция на авто-обновление подписки. Привязываем ПОСЛЕ создания
     // HomeController (замыкание держит `_controller`, до этой строки его нет).
     _autoUpdater.bindOnUpdateReaction(_reactToSubscriptionUpdate);
+    _autoUpdater.bindAutoChangeNotice(
+        () => _controller.reloadCount,
+        ({required bool reloaded}) =>
+            _announceAutoUpdate(ruleSets: false, reloaded: reloaded));
     // §085 R3 — filter view-model: rebuild на любое изменение фильтров.
-    _filter = NodeFilterViewModel()..addListener(_onFilterChanged);
+    // Задача 083 (03.12.2026) — фильтры пишутся на диск от имени владельца
+    // сцены (§515): после смены воркспейса запись старой сцены отбрасывается.
+    final filterBornGeneration = WorkspaceController.I.generation;
+    _filter = NodeFilterViewModel(
+      persist: (json) => SettingsStorage.runAsSceneOwner(
+        () =>
+            WorkspaceController.I.generation == filterBornGeneration &&
+            !WorkspaceController.I.switching,
+        () => SettingsStorage.setHomeFilters(json),
+      ).catchError((Object e) {
+        AppLog.I.warning('home filters save failed: $e');
+      }),
+    )..addListener(_onFilterChanged);
+    unawaited(SettingsStorage.getHomeFilters().then(
+      (json) {
+        if (mounted) _filter.hydrate(json);
+      },
+      onError: (Object e) {
+        AppLog.I.warning('home filters load failed: $e');
+        if (mounted) _filter.hydrate(const {});
+      },
+    ));
+    _directionDeletedSub =
+        SettingsStorage.directionDeleted.listen(_filter.forgetDirection);
     // Создаём presenter один раз тут чтобы §070 frozen-sort cache переживал
     // rebuild'ы (как и раньше когда жил в State).
     _nodeList = NodeListPresenter(
@@ -403,10 +441,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final dropped = _subController.droppedRuleTargets;
     final missingFinal = _subController.routeFinalMissing;
     final dnsDropped = _subController.droppedDnsDetours;
+    final captured = _subController.capturedTargets;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _ruleTargetsSnack.show(context,
-          rules: dropped, dns: dnsDropped, missingFinal: missingFinal);
+          rules: dropped,
+          dns: dnsDropped,
+          missingFinal: missingFinal,
+          captured: captured);
     });
   }
 
@@ -665,7 +707,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         // (конфиг всё ещё грязный) — со старым конфигом не стартуем.
         if (startAfterRebuild && !autoConnect && mounted &&
             !_controller.state.tunnelUp) {
-          if (!_subController.configDirty) {
+          // 797 — при блокировке (§037) пересборки нет и флаг не гаснет:
+          // стартует закреплённый конфиг, отметку версии обновит старт.
+          if (!_subController.configDirty ||
+              await SettingsStorage.getConfigLockedForDebug()) {
             AppLog.I.info('update: starting VPN deferred by the background start');
             await _runWithCoreRejectGuard();
           } else {
@@ -712,6 +757,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _idleRetryListener = null;
     }
     _updateCheckTimer?.cancel(); // §141 P1.9f
+    unawaited(_directionDeletedSub?.cancel());
     _filter.removeListener(_onFilterChanged);
     _filter.dispose();
     _controller.removeListener(_onControllerChange);
@@ -777,6 +823,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // переходы (шторка, звонок, app-switcher preview), не настоящий фон.
       _pausedAt = DateTime.now(); // §216
       _controller.onAppPaused();
+      _filter.flushPersist(); // задача 083 — фильтры на диск до фона
       // §366 — в фоне rule-set'ы не качаем: отменяем запланированную проверку.
       _ruleSetAutoUpdater.onAppPaused();
     }
@@ -1322,6 +1369,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // §254 — detour-цикл в свежей пересборке → sheet + отмена старта (см.
     // _rebuildAndStart).
     if (_showDetourCycleSheetIfAny()) return;
+    // 797 — блокировка (§037) молча пропускает пересборку: сказать, что
+    // стартует закреплённый конфиг, а не собранный из настроек.
+    if (_subController.configDirty &&
+        await SettingsStorage.getConfigLockedForDebug() &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            const ErrMsg(ErrKey.configLockedStartedWithoutRebuild).render()),
+        duration: const Duration(seconds: 5),
+      ));
+    }
     // Обновление подписок теперь через AutoUpdater (см. services/subscription/
     // auto_updater.dart) — 4 триггера, общая логика. При Start никакого
     // синхронного HTTP-fetch'а не делаем: если подписки протухли, trigger 2
@@ -1384,6 +1442,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Тогда — своя пересборка, один раз: если к этому моменту уже летит
   /// следующая, присоединяемся к ней без дальнейших повторов.
   Future<void> _rebuildAndClearDirty({bool silent = false}) async {
+    // 801 — флаг поднят только обновлением подписки или набора правил:
+    // пересборка молчит (снек «Config rebuilt … restart VPN» был бы той же
+    // просьбой перезапуска, что и убранная плашка). Сбой сборки виден
+    // плашкой (`revealConfigDirty`).
+    silent = silent ||
+        (_subController.configDirty && !_subController.configDirtyVisible);
     final inFlight = _rebuildInFlight;
     if (inFlight != null) {
       await inFlight;
@@ -1497,6 +1561,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     await _controller.reloadVpn();
   }
 
+  /// 801 (часть 2) — сообщение об автоматическом обновлении, сменившем
+  /// подписки или наборы правил. Туннель перезапустился в ходе реакции —
+  /// всплывашка на 5 с (плашка «применится на старте» была бы неправдой);
+  /// иначе — синяя плашка `SourceUpdateNotice` до тапа / крестика / старта.
+  void _announceAutoUpdate({required bool ruleSets, required bool reloaded}) {
+    if (!mounted) return;
+    if (reloaded) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ruleSets
+            ? getLocalText.s("Rule sets updated, VPN reloaded")
+            : getLocalText.s("Subscriptions updated, VPN reloaded")),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
+      ));
+      return;
+    }
+    if (ruleSets) {
+      SourceUpdateNotice.I.reportRuleSets();
+    } else {
+      SourceUpdateNotice.I.reportSubscriptions(_subController.entries
+          .where((e) => e.enabled)
+          .fold<int>(0, (n, e) => n + e.nodeCount));
+    }
+  }
+
   /// Только пересборка конфига — без HTTP-fetch'а подписок. За fetch
   /// отвечает AutoUpdater (по 4 триггерам) и manual ⟳ на Servers.
   ///
@@ -1534,6 +1623,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }) async {
     final config = await _subController.generateConfig();
     if (config == null) {
+      // 801 — сборка упала: тихий флаг от подписки становится видимым, плашка
+      // здесь единственный сигнал (тихая пересборка снек не показывает).
+      // Блокировка §037 тоже даёт null, но без ошибки — её не трогаем.
+      if (_subController.lastError != null) SettingsStorage.revealConfigDirty();
       // §419 — fatal сборки виден с плашки. Раньше молчали: плашка
       // «Settings changed» оставалась, тап по ней ничего не показывал.
       if (mounted && !silent) _showRebuildFailed();
@@ -1543,9 +1636,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _subController.configDirty = true;
       return false;
     }
-    final ok = await _controller.saveParsedConfig(config);
+    final ok = await _controller.saveParsedConfig(config,
+        quiet: _subController.lastBuildQuiet);
     if (!ok) {
       _subController.configDirty = true;
+      SettingsStorage.revealConfigDirty(); // 801 — сбой записи не тихий
       return false;
     }
     if (mounted && !silent) {

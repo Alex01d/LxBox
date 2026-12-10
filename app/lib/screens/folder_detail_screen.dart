@@ -9,7 +9,6 @@ import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/subscription_controller.dart';
-import '../controllers/subscription_controller/core_reject_ops.dart';
 import '../models/direction.dart';
 import '../models/node_warning.dart';
 import '../models/node_link.dart';
@@ -38,8 +37,8 @@ import '../widgets/probe_detour_note.dart';
 import 'subscription_detail_screen/widgets/node_warning_row.dart';
 import 'subscription_detail_screen/widgets/source_build_codes_row.dart';
 import 'subscriptions_screen/entry_warnings.dart';
-import '../services/tag_resolver.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../services/l10n/count_label.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
@@ -241,6 +240,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       oldPrefix: oldPrefix,
       newPrefix: newPrefix,
       sub: widget.controller,
+      containerId: widget.entry.list.id,
     );
     if (!mounted || outcome.isEmpty) return;
     await _loadDirections(); // переписанные фильтры — в буфер экрана
@@ -624,6 +624,13 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
+  /// Задача 799 — удалить все серверы папки (авто-узлы и сама папка
+  /// остаются). Удаление — то же, что у Delete unreachable.
+  Future<void> _clearFolder() async {
+    final ok = await confirmAndClearFolder(context, widget.controller, _index);
+    if (ok && mounted) setState(() {});
+  }
+
   Future<void> _sortByPing() async {
     final idx = _index;
     if (idx < 0) return;
@@ -735,6 +742,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final idx = _index;
     if (idx < 0) {
       if (mounted) Navigator.pop(context);
+      return;
+    }
+    if (choice == 'clear') {
+      // Задача 799 — папка остаётся, экран тоже.
+      await _clearFolder();
       return;
     }
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop
@@ -1266,17 +1278,12 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   List<NodeWarning> _buildWarningsOfMember(FolderMember m) {
     final node = m.node;
     if (node == null) return const [];
-    final byTag = widget.controller.lastBuildWarningsByTag;
-    if (byTag.isEmpty) return const [];
-    String? tag;
-    for (final e in widget.controller.lastEmittedTagMap.entries) {
-      if (identical(e.value, node)) {
-        tag = e.key;
-        break;
-      }
-    }
-    tag ??= TagResolver.displayTag(widget.entry.list.tagPrefix, node.tag);
-    return byTag[tag] ?? const [];
+    return buildWarningsOfRecordNode(
+      node,
+      widget.entry.list.tagPrefix,
+      emittedTagMap: widget.controller.lastEmittedTagMap,
+      buildWarningsByTag: widget.controller.lastBuildWarningsByTag,
+    );
   }
 
   Widget _memberTile(int i, FolderMember m, {required bool reorderable}) {
@@ -1300,7 +1307,12 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             : null,
         // §739 итер. 3 — ⚠ сборки (недоступный detour и др.) у строки члена;
         // ListenableBuilder — строка обновляется после пересборки.
-        child: ListenableBuilder(
+        // Задача 791 ч. 7 — фон подсветки лежит над ближайшей Material: без
+        // своей прозрачной Material фон и ink строки рисовались бы под ним
+        // (невидимы), а debug-сборка ловила assert ListTile.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) => _MemberTile(
           member: m,
@@ -1348,6 +1360,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       },
         ),
         ),
+        ),
       ),
     );
   }
@@ -1380,7 +1393,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       final total = _folder.members.length;
       final off = _folder.disabledCount;
       info = [
-        getLocalText.plural("%d servers", total),
+        countLabel(total, getLocalText.plural("%d servers", total),
+            getLocalText.s("1 server")),
         if (off > 0) getLocalText.s("%d off", off),
       ].join(' · ');
     }
@@ -1458,6 +1472,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               if (v == 'disable_dead') unawaited(_disableUnreachable());
               if (v == 'delete_dead') unawaited(_deleteUnreachable());
               if (v == 'sort') unawaited(_sortByPing());
+              if (v == 'clear') unawaited(_clearFolder());
             },
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
@@ -1478,6 +1493,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                     value: 'sort',
                     enabled: ready,
                     child: Text(getLocalText.s("Sort by ping"))),
+                // Задача 799 — не ждёт теста, в отличие от пунктов выше.
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                    value: 'clear',
+                    enabled: !_testing &&
+                        !_stopping &&
+                        clearFolderMemberIndexes(_folder).isNotEmpty,
+                    child: Text(getLocalText.s("Clear folder…"))),
               ];
             },
           ),
@@ -1750,21 +1773,6 @@ class _MemberTile extends StatelessWidget {
     return ProbeBadge(result: r, thresholds: thresholds, onTap: onProbeBadgeTap);
   }
 
-  static List<NodeWarning> _withBuild(
-      List<NodeWarning> base, List<NodeWarning> build) {
-    if (build.isEmpty) return base;
-    final out = [...base];
-    for (final w in build) {
-      final dup = out.any((x) =>
-          x is RegistryWarning &&
-          w is RegistryWarning &&
-          x.code == w.code &&
-          x.path == w.path);
-      if (!dup) out.add(w);
-    }
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1779,7 +1787,7 @@ class _MemberTile extends StatelessWidget {
     // без «:0».
     final warnings = node == null
         ? const <NodeWarning>[]
-        : _withBuild(mergedNodeWarnings(node, member.warnings), buildWarnings);
+        : recordNodeWarnings(node, member.warnings, build: buildWarnings);
     final hideProto = node != null && member.warnings.any((w) => w.isCoreRejected);
     final subtitle = node == null
         ? getLocalText.s("Tap to edit or delete")
@@ -1821,10 +1829,23 @@ class _MemberTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (subtitle != null)
-            Text(subtitle,
-                style: TextStyle(fontSize: 12, color: muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            Row(
+              children: [
+                // Задача 791 ч. 3 — `ⓘ` в начале строки протокола, как в
+                // списке узлов подписки (§479): только у узла без
+                // warning/error; при них значок стоит в конце строки
+                // предупреждения (сам `NodeWarningRow`).
+                if (warnings.isNotEmpty &&
+                    !nodeHasActionableWarnings(warnings))
+                  NodeInfoBadge(warnings),
+                Flexible(
+                  child: Text(subtitle,
+                      style: TextStyle(fontSize: 12, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
           if (nodeHasActionableWarnings(warnings)) NodeWarningRow(warnings),
         ],
       ),

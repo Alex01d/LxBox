@@ -922,20 +922,6 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
-  /// §263 — сбросить DNS-кэш ядра: удалить `cache.db` (FakeIP-аллокации +
-  /// DNS RDRC). При работающем туннеле native затем reload'ит рантайм
-  /// (`serviceReload` → ядро пересоздаёт чистый cache.db, тоннель дропается
-  /// ~3с); при выключенном VPN — только удаление файла (чистый создастся на
-  /// следующем старте). См. `docs/spec/tasks/263-clear-dns-cache.md`.
-  Future<bool> clearDnsCache() async {
-    final ok = await _invoke<bool>(
-      _Methods.clearDnsCache,
-      timeout: _Timeouts.dnsCache,
-      onTimeoutValue: false,
-    );
-    return ok ?? false;
-  }
-
   /// §324 — каноническая форма [config] через `Libbox.formatConfig()`: ядро
   /// парсит текст в свои `option.Options` и сериализует обратно ТЕМ ЖЕ
   /// энкодером, которым делает снапшот работающего конфига (kernel SPEC 037
@@ -971,6 +957,32 @@ class BoxVpnClient {
       return null;
     } on MissingPluginException {
       return null;
+    }
+  }
+
+  /// Задача 792 — сводка файла набора правил ядром (`Libbox.inspectRuleSet`,
+  /// ядро SPEC 174): `.srs` или исходный `.json`, каждый список обрезан до
+  /// [limit]. Статический метод, туннель не нужен. Ошибка — текстом ядра
+  /// или моста, не исключением.
+  Future<RuleSetInspectResult> inspectRuleSet(String path,
+      {int limit = 100}) async {
+    try {
+      final r = await _invoke<Map<Object?, Object?>>(
+        _Methods.inspectRuleSet,
+        args: {'path': path, 'limit': limit},
+        timeout: _Timeouts.inspectRuleSet,
+        onTimeoutValue: null,
+      );
+      if (r == null) return const RuleSetInspectResult.failed('timeout');
+      final json = r['json'];
+      if (r['ok'] == true && json is String) {
+        return RuleSetInspectResult.ok(json);
+      }
+      return RuleSetInspectResult.failed(r['error']?.toString() ?? 'error');
+    } on PlatformException catch (e) {
+      return RuleSetInspectResult.failed(e.message ?? e.code);
+    } on MissingPluginException {
+      return const RuleSetInspectResult.failed('not available');
     }
   }
 

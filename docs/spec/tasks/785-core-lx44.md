@@ -1,4 +1,4 @@
-# 785 — Core sing-box-lx v1.14.7-lx.44
+# 785 — Core sing-box-lx v1.14.7-lx.44, then lx.45
 
 | Field | Value |
 |-------|-------|
@@ -50,16 +50,25 @@ DNS through the tunnel, the conditions:
 1. A query to the tunnel's own DNS address (the address the VPN gives Android
    as the DNS server) is taken by the TUN itself — as before, with any rule set.
 2. A query to any other resolver on port 53 (an app with its own DNS, `8.8.8.8`)
-   reaches the core only through the routing rules: the `sniff` rule marks it
-   as `dns`, the `{"protocol":"dns","action":"hijack-dns"}` rule hands it to the
-   DNS engine. Both rules are in the template by default.
+   reaches the DNS engine only through the routing rules. Since 2.26.2 the
+   template's hijack rule matches `protocol: dns` (set by the `sniff` rule) or
+   `port: 53`, so it does not depend on sniffing.
 3. The port-53 hijack that 1.14.7 removed existed only inside the
    `auto_redirect` branch of the TUN (root mode). Without root nothing changes;
    with `auto_redirect` a query to a foreign resolver now depends on point 2.
-4. Exceptions: with sniffing off (`sniff_enabled = false`) or the `hijack-dns`
-   rule removed, a query to a foreign resolver goes out as ordinary UDP by the
-   routing rules instead of to the DNS engine. Without `auto_redirect` that was
-   already so on lx.43.
+4. Exception: with the `hijack-dns` rule removed (Hijack DNS off), a query to a
+   foreign resolver goes out as ordinary UDP by the routing rules instead of to
+   the DNS engine.
+
+Follow-up (02.12.2026, before the release 2.26.2): the template rule was
+`{"protocol":"dns","action":"hijack-dns"}`, and `protocol: dns` comes only from
+the sniffer. With Packet sniffing off and Hijack DNS on, a query to a foreign
+resolver went past the DNS engine (DNS rules, FakeIP) — so without root already
+on lx.43, with `auto_redirect` new on lx.44. The rule is now a logical «or»:
+`{"type":"logical","mode":"or","rules":[{"protocol":"dns"},{"port":53}],"action":"hijack-dns"}`.
+The core runs `hijack-dns` on any connection that matches the rule, marked as
+DNS or not (`route/route.go`). The built config changes only in this rule
+(goldens `avd_v0`, `rich_v0`).
 
 ## Solution
 
@@ -90,6 +99,32 @@ switch clean, crash buffer empty; DNS — URL Check 200, queries to `8.8.8.8:53`
 `1.2.3.4:53` answered by the core's DNS engine (`dns: exchanged/cached`, no direct `:53`
 connection); Network Quality by the rules and through a node, STUN, Check of an auto and a
 manual group — see tasks 778 and 779.
+
+## Follow-up: lx.45 (02.12.2026)
+
+The release 2.26.2 ships on lx.45 instead of lx.44. Over lx.44 the core adds
+one method, `CommandClient.clearDNSCache()` (core SPEC 172): it clears the DNS
+cache of the running core without a restart. The launcher uses it. At first LxBox
+kept its own path (delete `cache.db`, reload the core); the emulator showed
+that this also resets a node chosen by hand in a Direction, so the button now
+calls the core method — task 263, section 5. The other change, the macOS
+13.0 target of the darwin binaries, does not touch Android. javap: only
+`clearDNSCache` added; `build_libbox` and `option/` have no diff; `libbox.so`
+reports `1.14.7-lx.45`. Details in [KERNEL.md](../../KERNEL.md).
+
+Emulator check (qa-emulator): VPN start, DNS, Network Quality by the rules,
+Check of a group, reopening the window right after Back (task 786), Masquerade
+with an unsaved Tag (task 788), the core version in the APK.
+
+Result (emulator, 02.12.2026, CI build-fast dev.100 of `65bb01a0c`): passed, no
+regressions. `libbox.so` and `/device` report `1.14.7-lx.45`; start, stop/start,
+node switch clean; DNS queries to `8.8.8.8:53` answered by the core's DNS
+engine; Clear DNS cache reloads the core and the VPN comes back; Network Quality
+by the rules and its first run in a fresh window during the auto ping; Check of
+a manual group names the node; reopening after Back 3 of 3 clean; Masquerade
+closed while the Tag is unsaved. Found, not new: Clear DNS cache also reset a
+manual node choice in a Direction to its first item, because `cache.db` holds
+the selector choices too — fixed in task 263, section 5.
 
 ## Unresolved / follow-up
 

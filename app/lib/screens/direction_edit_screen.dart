@@ -10,6 +10,7 @@ import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
 import '../services/settings_storage.dart' show SettingsStorage, DirectionDeleteImpact;
+import '../widgets/adaptive_field_row.dart';
 import '../widgets/delete_retarget_dialog.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
@@ -676,8 +677,13 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 cs,
                 matchedNodes.isEmpty
                     ? getLocalText.s("No nodes match")
-                    : '${_nodeFilterInvert ? "excluded → " : ""}matched: '
-                        '${matchedNodes.length} / ${pool.length} nodes',
+                    : (_nodeFilterInvert
+                        ? getLocalText.s(
+                            "excluded → matched: %1\$s / %2\$s nodes",
+                            '${matchedNodes.length}',
+                            '${pool.length}')
+                        : getLocalText.s("matched: %1\$s / %2\$s nodes",
+                            '${matchedNodes.length}', '${pool.length}')),
               ),
             const SizedBox(height: 16),
 
@@ -704,7 +710,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               _previewLine(
                 cs,
                 defaultPick == null
-                    ? 'no match → first option used'
+                    ? getLocalText.s("no match → first option used")
                     : '→ "$defaultPick"',
               ),
             const Divider(height: 24),
@@ -737,11 +743,16 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 style: const TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 8),
-              Row(
+              AdaptiveFieldRow(
                 // §279 — выравнивание по верху: у полей разная высота helper'а
                 // (у Interval он всегда есть, у Tolerance — только в round-robin),
                 // дефолтный center разносил сами инпуты по высоте.
-                crossAxisAlignment: CrossAxisAlignment.start,
+                // 782 — при крупном шрифте поля встают столбцом.
+                labels: [
+                  getLocalText.s("Interval"),
+                  if (_autoMode == UrltestMode.fastest)
+                    getLocalText.s("Tolerance (ms)"),
+                ],
                 children: [
                   Expanded(
                     child: TextField(
@@ -756,6 +767,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                         // §272 — каждый цикл дайлит серверы (будит спящие
                         // туннели): большие значения экономят батарею.
                         helperText: getLocalText.s("Larger values save battery"),
+                        helperMaxLines: 5,
                         border: const OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -765,7 +777,6 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                   // §612/§773 — tolerance читает только fastest: у hold,
                   // balancer и failover поле скрыто, значение хранится.
                   if (_autoMode == UrltestMode.fastest) ...[
-                  const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _autoToleranceCtrl,
@@ -903,9 +914,15 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
     final nodeCount = _nodePool?.length ?? 0;
     return [
       const SizedBox(height: 10),
-      _previewLine(cs, '15m interval recommended for large pools'),
+      _previewLine(
+          cs, getLocalText.s("15m interval recommended for large pools")),
       const SizedBox(height: 8),
-      Row(
+      AdaptiveFieldRow(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        labels: [
+          getLocalText.s("Pool size"),
+          getLocalText.s("Pool tolerance (ms)"),
+        ],
         children: [
           Expanded(
             child: TextField(
@@ -923,7 +940,6 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               style: const TextStyle(fontSize: 13),
             ),
           ),
-          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _autoPoolToleranceCtrl,
@@ -933,6 +949,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 border: const OutlineInputBorder(),
                 isDense: true,
                 helperText: getLocalText.s("0 = keep pool full"),
+                helperMaxLines: 5,
                 helperStyle: const TextStyle(fontSize: 10),
               ),
               style: const TextStyle(fontSize: 13),
@@ -975,8 +992,9 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
       _previewLine(
         cs,
         _autoSticky.isEmpty
-            ? 'none selected → no stickiness (pure rotation)'
-            : 'sessions stick to a server by the selected keys',
+            ? getLocalText.s("none selected → no stickiness (pure rotation)")
+            : getLocalText.s(
+                "sessions stick to a server by the selected keys"),
       ),
     ];
   }

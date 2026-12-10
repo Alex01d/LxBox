@@ -131,7 +131,7 @@ The feature protects four principles:
   global toggle. The flag belongs to
   [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md).
 - **P23. Rule statistics count every rule since the core started, or say
-  why they cannot.** "By routing rule" shows the core counters of each rule —
+  why they cannot.** "All rules" shows the core counters of each rule —
   hits and traffic since the core start, closed connections included, zero
   rules behind the "Never matched" filter; counters are laid onto rules only
   when the core runs the saved config and the config map matches the core's
@@ -171,7 +171,7 @@ queries, consumed by 028-TRAFFIC_PROFILER),
 START/STOP of the profiler recording, closing connections; the saved config;
 the rule catalog.
 
-**Outputs:** the home-screen traffic bar (↑/↓ volume, app connections and
+**Outputs:** the home-screen traffic bar (↑/↓ volume or speed, app connections and
 connections to servers, the "Live" indicator, connection time); the Statistics
 screen with the Stats / Conns tabs; connection details; NETWORKS node
 rows; the running-config snapshot and the freshness verdict for the "restart

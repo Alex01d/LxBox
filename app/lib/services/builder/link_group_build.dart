@@ -62,12 +62,15 @@ final class LinkGroupBuild {
 
 /// Имя члена [m] в параметре `member` кода `group_member_dropped`: тег, а у
 /// члена «весь контейнер» — вид и имя контейнера [containerName] (без имени
-/// — его `id`). Экран группы сопоставляет строку члена с её ⚠ этой же
-/// функцией.
+/// — его `id`), у члена с фильтром имени — ещё и фильтр (`~ "re"`, при
+/// инверсии `!~ "re"`, 033 P11): два члена одного контейнера различимы.
+/// Экран группы сопоставляет строку члена с её ⚠ этой же функцией.
 String linkGroupMemberName(GroupMember m, {String containerName = ''}) {
   if (!m.type.isContainer) return m.link.tag;
   final name = containerName.isNotEmpty ? containerName : m.link.folderId;
-  return '${m.type.wire} "$name"';
+  final base = '${m.type.wire} "$name"';
+  if (!m.hasFilter) return base;
+  return '$base ${m.invert ? '!~' : '~'} "${m.filter}"';
 }
 
 /// Режим и параметры группы в форме двойника Направления: одна эмиссия
@@ -150,18 +153,22 @@ LinkGroupBuild buildLinkGroups(
   // Шаги 1–2: резолв по виду, раскрытие контейнеров на месте, дедуп.
   final resolved = <String, List<String>>{};
   for (final g in enabled) {
-    final tags = <String>[];
+    // Множество в порядке вставки: дедуп без прохода по списку.
+    final tags = <String>{};
     for (final m in g.members) {
       final List<String> got;
       if (m.type.isContainer) {
         final id = m.link.folderId;
         final kind = targets.containerKind(id);
+        // 033 P11 — раскрытие, затем фильтр имени; невалидная регулярка
+        // (`null`) выкидывает член целиком, «все узлы» не подставляются.
         got = id.isEmpty || kind == null || (kind.isNotEmpty && kind != m.type.wire)
             ? const []
-            : [
-                for (final t in targets.containerNodes(id))
-                  if (live.contains(t)) t,
-              ];
+            : m.filterTags([
+                  for (final t in targets.containerNodes(id))
+                    if (live.contains(t)) t,
+                ]) ??
+                const [];
       } else {
         final t = one(m);
         got = t == null ? const [] : [t];
@@ -180,10 +187,10 @@ LinkGroupBuild buildLinkGroups(
           memberDropped(g.tag, t); // группа сама себе член
           continue;
         }
-        if (!tags.contains(t)) tags.add(t);
+        tags.add(t);
       }
     }
-    resolved[g.tag] = tags;
+    resolved[g.tag] = tags.toList();
   }
 
   // Шаг 3: кольца по общему графу (члены групп, позиции цепочек, detour).

@@ -52,7 +52,8 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   (`route.default_domain_resolver`, `domain_resolver` of nodes and servers)
   switch to the template default. The build does not touch the user's choice
   in storage; only deleting or disabling the Direction itself heals it, by
-  rewriting the channel to `vpn-1` (owner's decision 2026-09-29, §441).
+  rewriting the channel to `vpn-1` (deleting a server, chain or group — to
+  the replacement target chosen in the confirmation, 004 · P21) (owner's decision 2026-09-29, §441).
   **Witness:** units "detour to a vanished Direction → server not
   emitted, warning", "rules → reject, final removed + reject stub, resolvers —
   template default". **Mutation:** remove only the `detour` key, keeping the
@@ -125,12 +126,14 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   storage nor into the config (4000 applies). **Witness:** unit "out of range
   ($bad) does not get into config — 4000 applies", widget test "size: within
   range is saved, out of range is not". **Mutation:** saving any number.
-- **P14. DNS cache reset.** "Clear DNS cache" deletes `cache.db` entirely
-  (FakeIP allocations, DNS records); with the tunnel up the core is reloaded.
-  **Witness:** manual check — tunnel up, Clear → snackbar "DNS cache
-  cleared — reloading", FakeIP addresses are allocated anew. No autotest,
-  not confirmed on a device (§263). **Mutation:** delete only the FakeIP
-  part.
+- **P14. DNS cache reset.** With the tunnel up, "Clear DNS cache" makes the
+  running core drop its cached DNS answers, also those kept for the next
+  start; the tunnel is not restarted and the node chosen in a group stays.
+  With the tunnel down the button only says the VPN must be running.
+  **Witness:** unit test of the button logic (no core call with the tunnel
+  down, refusal codes to messages); emulator — a node chosen by hand stays
+  chosen after Clear, names resolve anew, no VPN restart. **Mutation:**
+  delete `cache.db` and reload the core.
 - **P15. Live group state — a snapshot on opening the DNS tab.** With the tunnel up,
   the current target and per-member ✓/✗, RTT, errors are shown under the
   group; a core without the method or a tunnel down — no line, the screen
@@ -161,7 +164,7 @@ domains (with the `ru-direct` preset, enabled by default) get their own
 | DNS cache size | 1024..65535 | 4000 | `dns.cache_capacity` |
 | Serve stale answers | on/off | on | `dns.optimistic` |
 | Keep DNS cache after restart | on/off | on | `experimental.cache_file.store_dns` |
-| Clear DNS cache | action | — | deletes `cache.db` |
+| Clear DNS cache | action | — | clears the running core's DNS cache |
 
 Related settings of other features: "Hijack DNS", "Resolve destination IP"
 (the Traffic Processing preset, [004-ROUTING](../004-ROUTING/FEATURE.md)),
@@ -221,8 +224,12 @@ template (servers, presets)   user records   routing rules
   ("Overridden"); it can be reset to the original.
 - The tag is the server's only identifier (on a repeat, the first wins);
   preset server tags live in the preset's namespace (`ru-direct:dns_ru`).
-- `detour` — only from active Directions; a vanished channel stays in
-  storage (the channel comes back — the server comes back).
+- `detour` — `direct`, an active Direction, or a target from the "Servers"
+  section: an enabled single root server, a root Tailscale node, a root hop
+  chain, an auto group (004 · P21), for an own server and for the outbound
+  variable of a template server. A vanished channel stays in storage (the
+  channel comes back — the server comes back); renaming the target moves the
+  detour with it, deleting it asks for a replacement target.
 - The Final/Resolver pickers do not offer `fakeip`/`hosts`; neither do group
   members.
 - A rule's DNS option references a server by tag; the rule does not touch
@@ -265,7 +272,7 @@ template (servers, presets)   user records   routing rules
 | Default resolvers and strategy | Sets `dns.final`, the core resolver and the IP strategy, and heals references to vanished servers. | P6 P7 P8 | [resolvers-and-strategy.md](FUNCTIONS/resolvers-and-strategy.md) |
 | Built-in DNS sets | Provides the encrypted `dns_shield` group by default and the `dns_ru` group with Force IPv4 in the `ru-direct` preset. | P16 P17 | [builtin-dns-sets.md](FUNCTIONS/builtin-dns-sets.md) |
 | FakeIP | Answers name queries with substitute addresses from a reserved pool and turns off destination IP resolving. | P6 P11 P12 | [fakeip.md](FUNCTIONS/fakeip.md) |
-| DNS cache | Sets cache size, stale answers and persistence across restarts, and clears the whole cache on request. | P13 P14 | [dns-cache.md](FUNCTIONS/dns-cache.md) |
+| DNS cache | Sets cache size, stale answers and persistence across restarts, and clears the cached answers on request. | P13 P14 | [dns-cache.md](FUNCTIONS/dns-cache.md) |
 
 ## Related features
 

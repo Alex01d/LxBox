@@ -3,6 +3,7 @@ package com.leadaxe.lxbox.appfunctions
 import android.content.Context
 import android.util.Log
 import com.leadaxe.lxbox.vpn.ConfigManager
+import com.leadaxe.lxbox.vpn.ConnTestInbound
 import com.leadaxe.lxbox.vpn.CoreSession
 import com.leadaxe.lxbox.vpn.ServiceCommandClient
 import com.leadaxe.lxbox.vpn.TunnelState
@@ -72,7 +73,24 @@ object AssistantCore {
 
     /// Живые группы ядра: тег → (selected, members, selectable). null —
     /// туннель не поднят или ядро не ответило.
-    private data class LiveGroup(val selected: String, val members: List<String>, val selectable: Boolean)
+    ///
+    /// §795 (ядро lx.51) — список групп несёт не больше 10 узлов на группу;
+    /// у неполной группы [members] дочитывается `getGroup` при первом обращении.
+    private class LiveGroup(
+        val tag: String,
+        val selected: String,
+        partial: List<String>,
+        complete: Boolean,
+        val selectable: Boolean,
+    ) {
+        val members: List<String> by lazy {
+            if (complete) return@lazy partial
+            @Suppress("UNCHECKED_CAST")
+            val full = (CoreSession.client?.group(tag)?.get("items") as? List<Map<String, Any>>)
+                ?.mapNotNull { it["tag"] as? String }
+            full ?: partial
+        }
+    }
 
     private fun liveGroups(): Map<String, LiveGroup>? {
         if (!tunnelUp()) return null
@@ -83,9 +101,12 @@ object AssistantCore {
             @Suppress("UNCHECKED_CAST")
             val items = (g["items"] as? List<Map<String, Any>>).orEmpty()
                 .mapNotNull { it["tag"] as? String }
+            val total = (g["itemsTotal"] as? Number)?.toInt() ?: items.size
             out[tag] = LiveGroup(
+                tag = tag,
                 selected = g["selected"] as? String ?: "",
-                members = items,
+                partial = items,
+                complete = items.size >= total,
                 selectable = g["selectable"] as? Boolean ?: false,
             )
         }
@@ -323,7 +344,9 @@ object AssistantCore {
             // §750 — runInterruptible: отмена корутины прерывает ожидание
             // итога (latch), клиент и сессия освобождаются сразу, а не через
             // 20 с; до правки флаг «идёт проверка» держался всё это время.
-            return runInterruptible(Dispatchers.IO) { runUrlCheck(cc, link, appPackage?.trim().orEmpty()) }
+            return runInterruptible(Dispatchers.IO) {
+                runUrlCheck(cc, link, appPackage?.trim().orEmpty(), ConnTestInbound.current(ctx))
+            }
         } finally {
             checkRunning.set(false)
         }
@@ -332,7 +355,12 @@ object AssistantCore {
     /// Один прогон: свой `CommandClient`, стадии собираются по id (стадия с
     /// тем же id приходит повторно при завершении), итог — первый `onResult`
     /// или `onError`; ждём не дольше [CHECK_URL_TIMEOUT_MS].
-    private fun runUrlCheck(cc: ServiceCommandClient, link: String, pkg: String): Map<String, Any?> {
+    private fun runUrlCheck(
+        cc: ServiceCommandClient,
+        link: String,
+        pkg: String,
+        inbound: String,
+    ): Map<String, Any?> {
         val client: CommandClient = cc.newCallClient()
             ?: throw AssistantError(AssistantError.CORE_ERROR, AssistantLogic.MSG_CORE_DOWN)
         val collector = UrlCheckCollector()
@@ -340,7 +368,9 @@ object AssistantCore {
         try {
             val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
-                if (pkg.isNotEmpty()) setPackageName(pkg)
+                setPackageName(ConnTestInbound.packageFor(pkg))
+                // Вход как у настоящего трафика (sniff шаблона — по inbound).
+                setInbound(inbound)
                 setAppDNS(true)
                 setDepth(DEPTH_HTTP)
                 setFresh(true)

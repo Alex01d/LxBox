@@ -21,6 +21,8 @@ class OverviewTab extends StatefulWidget {
     required this.groups,
     required this.totalUp,
     required this.totalDown,
+    this.speedUp = 0,
+    this.speedDown = 0,
     required this.totalConns,
     required this.memory,
     this.memoryRuntime = 0,
@@ -37,6 +39,10 @@ class OverviewTab extends StatefulWidget {
   final Map<String, OutboundGroup> groups;
   final int totalUp;
   final int totalDown;
+
+  /// §800 — текущая скорость, байт/с.
+  final int speedUp;
+  final int speedDown;
   final int totalConns;
   final int memory;
 
@@ -79,15 +85,17 @@ class _OverviewTabState extends State<OverviewTab> {
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _totalChip(context, 'Upload', formatBytes(widget.totalUp, spaced: true), Icons.arrow_upward, cs.primary),
-                _totalChip(context, 'Download', formatBytes(widget.totalDown, spaced: true), Icons.arrow_downward, cs.tertiary),
+                // §800 — крупно скорость, под ней мелко объём за сессию.
+                _totalChip(context, getLocalText.s("Upload"), formatSpeed(widget.speedUp), Icons.arrow_upward, cs.primary,
+                    secondary: formatBytes(widget.totalUp, spaced: true)),
+                _totalChip(context, getLocalText.s("Download"), formatSpeed(widget.speedDown), Icons.arrow_downward, cs.tertiary,
+                    secondary: formatBytes(widget.totalDown, spaced: true)),
                 // Тап → вкладка Conns (индекс 1 в DefaultTabController родителя).
                 _totalChip(
-                  context, 'Connections', '${widget.totalConns}', Icons.link, cs.secondary,
+                  context, getLocalText.s("Connections"), '${widget.totalConns}', Icons.link, cs.secondary,
                   onTap: () => DefaultTabController.of(context).animateTo(1),
                 ),
                 // Подпись — LxBox, а не sing-box: это RSS всего процесса
@@ -109,18 +117,23 @@ class _OverviewTabState extends State<OverviewTab> {
           ),
         ),
         const SizedBox(height: 16),
-        Text(getLocalText.s("Traffic by Rule"), style: theme.textTheme.titleMedium),
+        Text(getLocalText.s("Open now, by rule"), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         if (sorted.isEmpty)
           Center(child: Text(getLocalText.s("No active connections")))
         else
           ...sorted.map(_buildOutboundCard),
         const SizedBox(height: 8),
-        if (widget.ruleHits case final hits?
-            when hits.status != RuleHitsStatus.unsupported)
-          RuleHitsCard(snapshot: hits, since: widget.ruleHitsSince)
-        else
-          _buildByRuleCard(context),
+        // Старая карточка распределения — только для ядра без счётчиков
+        // правил. Пока счётчиков нет (первые секунды после включения VPN,
+        // VPN выключен) — «All rules» без строк, без мелькания старой.
+        switch (widget.ruleHits) {
+          null => _buildRuleHitsPending(context),
+          final hits when hits.status == RuleHitsStatus.unsupported =>
+            _buildByRuleCard(context),
+          final hits =>
+            RuleHitsCard(snapshot: hits, since: widget.ruleHitsSince),
+        },
       ],
     );
   }
@@ -132,39 +145,56 @@ class _OverviewTabState extends State<OverviewTab> {
     IconData icon,
     Color color, {
     VoidCallback? onTap,
+    String? secondary,
   }) {
+    final cs = Theme.of(context).colorScheme;
     final chip = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: color, size: 24),
+        Icon(icon, color: color, size: 20),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+        // §800 — колонки равной ширины (Expanded в карточке); длинное значение
+        // ужимается, а не подползает к соседней колонке.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
+          ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 11)),
-            // Affordance: интерактивные чипы помечаем стрелкой.
-            if (onTap != null) ...[
-              const SizedBox(width: 2),
-              Icon(Icons.chevron_right, size: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+        if (secondary != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              secondary,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11)),
+              // Affordance: интерактивные чипы помечаем стрелкой.
+              if (onTap != null) ...[
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right, size: 12, color: cs.onSurfaceVariant),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     );
-    if (onTap == null) return chip;
-    return InkWell(
+    if (onTap == null) return Expanded(child: chip);
+    return Expanded(child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: chip,
       ),
-    );
+    ));
   }
 
   Widget _buildOutboundCard(OutboundGroup group) {
@@ -205,7 +235,10 @@ class _OverviewTabState extends State<OverviewTab> {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    getLocalText.plural("%d connections", group.connections.length),
+                    group.connections.length == 1
+                        ? getLocalText.s("1 connection")
+                        : getLocalText.plural(
+                            "%d connections", group.connections.length),
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),
@@ -279,6 +312,20 @@ class _OverviewTabState extends State<OverviewTab> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRuleHitsPending(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('rule-hits-pending'),
+      child: ListTile(
+        title: Text(getLocalText.s("All rules"),
+            style: theme.textTheme.titleSmall),
+        subtitle: Text(getLocalText.s("No rule data"),
+            style: TextStyle(
+                fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
       ),
     );
   }

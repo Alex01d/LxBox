@@ -7,6 +7,7 @@ import '../controllers/subscription_controller.dart';
 import '../models/config_node.dart';
 import '../services/format_utils.dart';
 import '../services/rule_hits_poller.dart';
+import '../services/speed_meter.dart';
 import '../services/traffic_profiler.dart';
 import '../widgets/banner_palette.dart';
 import '../vpn/box_vpn_client.dart';
@@ -52,6 +53,9 @@ class _StatsScreenState extends State<StatsScreen> {
   Map<String, OutboundGroup> _groups = {};
   int _totalUp = 0;
   int _totalDown = 0;
+
+  /// §800 — текущая скорость по итогам status-стрима.
+  final _speed = SpeedMeter();
   int _totalConns = 0;
   int _memory = 0;
   int _memoryRuntime = 0; // §705 — память рантайма ядра (lx.29+), 0 = нет
@@ -62,7 +66,7 @@ class _StatsScreenState extends State<StatsScreen> {
   bool _loading = true;
 
   // §166 — троттл тяжёлого пересчёта connections (byRule/perRule + ruleName в
-  // цикле + setState всего дерева). Снапшоты идут на FAST 0.1с = 10/сек → без
+  // цикле + setState всего дерева). Снапшоты идут на FAST 0.2с = 5/сек → без
   // троттла Stats ВИСЛА (10 полных пересборок/ребилдов в секунду на N conns).
   // 700мс — плавно глазу, но не захлёбывается.
   static const _connRecalc = Duration(milliseconds: 700);
@@ -90,8 +94,8 @@ class _StatsScreenState extends State<StatsScreen> {
     _connSub = _cc.connections.listen(_onConnections);
     // §2.8 — поднимаем screen-клиент ядра на время видимости экрана.
     unawaited(_cc.connectScreen());
-    // §164 — Stats открыт → статистика на FAST 0.1с (плавные счётчики).
-    // dispose вернёт NORMAL 0.5с (главному экрану 0.1с не нужна).
+    // §164 — Stats открыт → статистика на FAST 0.2с (плавные счётчики).
+    // dispose вернёт NORMAL 0.5с (главному экрану 0.2с не нужна).
     unawaited(_cc.setStatusFast(true));
     unawaited(_refreshAllowBypass());
     // §771 — счётчики правил ядра (срабатывания и трафик с запуска VPN).
@@ -125,8 +129,9 @@ class _StatsScreenState extends State<StatsScreen> {
   void _onStatus(CcStatus s) {
     if (!mounted) return;
     // §164 — память обновляем КАЖДЫЙ тик (как totals). Троттл 3с убран — пусть
-    // идёт с частотой стрима (FAST 0.1с на Stats), чтобы частота тика была видна
+    // идёт с частотой стрима (FAST 0.2с на Stats), чтобы частота тика была видна
     // визуально (память мельтешит от GC — это и есть индикатор живого стрима).
+    _speed.add(DateTime.now(), s.uplinkTotal, s.downlinkTotal);
     setState(() {
       _totalUp = s.uplinkTotal;
       _totalDown = s.downlinkTotal;
@@ -296,6 +301,8 @@ class _StatsScreenState extends State<StatsScreen> {
                 groups: _groups,
                 totalUp: _totalUp,
                 totalDown: _totalDown,
+                speedUp: _speed.upload,
+                speedDown: _speed.download,
                 totalConns: _totalConns,
                 memory: _memory,
                 memoryRuntime: _memoryRuntime,

@@ -488,7 +488,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // именем. Форма ответа прежняя. Окно ядро не грузит вовсе.
             // Быстрые — синхронным вызовом на упорядоченной полосе.
             "forceStopVPN", "getTunnelUptimeMs", "isForeignVpnActive", "reloadVPN", "resetNetwork",
-            "setQuicKnob", "clearDnsCache", "setNotificationTitle", "setNotificationText",
+            "setQuicKnob", "setNotificationTitle", "setNotificationText",
             "setAutoStart", "getAutoStart", "setKeepOnExit", "getKeepOnExit",
             "setNotificationStop", "getNotificationStop", "setNotificationRestart",
             "getNotificationRestart", "setNotificationSend", "getNotificationSend",
@@ -510,8 +510,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // исполнение на своём потоке `:bg`, ответ кадром канала событий:
             // сотня параллельных замеров не занимает пул Binder.
             "stopVPN", "getMemoryInfo", "ccSubmitOpenConnectForm", "ccCancelOpenConnectChallenge",
-            "ccStartOpenConnectCallback", "ccCloseConnection", "ccCloseConnections",
-            "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
+            "ccStartOpenConnectCallback", "ccClearDnsCache", "ccCloseConnection", "ccCloseConnections",
+            "ccGetDnsGroups", "ccGetGroup", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
             "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccConnectionTestOnce", "ccNetworkQualityTest", "ccStunTest", "probeStunTest",
@@ -519,7 +519,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
             "ccTailscaleLogin", "ccTailscaleLogout", "ccUrlTestGroup", "ccUrlTestOutbound",
-            "checkConfig", "formatConfig", "getCoreVersion", "pprofProfile", "probeCancel",
+            "checkConfig", "formatConfig", "inspectRuleSet", "getCoreVersion", "pprofProfile", "probeCancel",
             "probeGetUrl", "probeStart", "probeStop", "probeUrlTest",
             // §750 — операции ассистента (Debug API): исполняет `:bg`.
             "assistantOverview", "assistantListExits", "assistantCheckUrl", "assistantCheckExit",

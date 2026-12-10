@@ -119,13 +119,15 @@ class _Methods {
   /// узла с JSON-источником, уходящего в конфиг дословно.
   static const checkConfig = 'checkConfig';
 
+  /// Задача 792 — сводка файла набора правил (`Libbox.inspectRuleSet()`,
+  /// ядро SPEC 174): статический метод, живой сервис не нужен.
+  static const inspectRuleSet = 'inspectRuleSet';
+
   // Recovery actions (specs 030, 031)
   static const reloadVPN = 'reloadVPN';
   static const resetNetwork = 'resetNetwork';
   // §341 — диагностические env-ручки quic-go (GSO/ECN) через static Libbox.
   static const setQuicKnob = 'setQuicKnob';
-  // §263 — сброс DNS-кэша ядра (cache.db: FakeIP-аллокации + DNS RDRC).
-  static const clearDnsCache = 'clearDnsCache';
 
   // §047 Automation API — Dart → native control + outgoing emit.
   static const setAutomationEnabled = 'setAutomationEnabled';

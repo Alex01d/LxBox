@@ -1,249 +1,202 @@
-# L×Box v2.26.2
+# L×Box v2.26.4
 
-**A stable release on top of [v2.26.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.1).**
+**A stable release on top of [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
-**Your own auto groups**: nodes from anywhere, whole folders, subscriptions and
-Directions in one group, in your order — priority failover over your own list
-of fallback routes. **Deleting a Direction or a group asks where its rules
-go**, and **a rule whose target is gone no longer stops the build**.
-**Network Quality** in Diagnostics: speed, responsiveness and idle latency,
-by the routing rules or through a node. **Node diagnostics for groups** names
-the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
+**Core `v1.14.8-lx.52`** on upstream sing-box 1.14.8: a corrupt Tailscale
+state or a Tailscale node that fails to start no longer stops the VPN, and a
+lost DNS packet is sent again after 1 second instead of a 10-second wait.
+**The screen of an auto group shows its check**: when the group was last
+checked, when the next check comes, the ping and the penalties of each member.
+**The QR scanner reads codes anywhere in the camera frame**, Start no
+longer loops after an update with a locked config, and subscription updates
+are quiet.
 
-**Стабильный релиз поверх [v2.26.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.1).**
+**Стабильный релиз поверх [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
-**Свои авто-группы**: узлы откуда угодно, целые папки, подписки и Направления
-в одной группе, в вашем порядке — priority failover по своему списку
-запасных маршрутов. **Удаление Направления или группы спрашивает, куда
-перевести его правила**, а **правило с пропавшей целью больше не
-останавливает сборку**. **Network Quality** в Diagnostics: скорость,
-отзывчивость и задержка в покое — по правилам маршрутизации или через узел.
-**Диагностика узла у групп** называет узел, через который прошла проверка.
-Ядро `v1.14.7-lx.44` на sing-box 1.14.7.
+**Ядро `v1.14.8-lx.52`** на апстримном sing-box 1.14.8: испорченное состояние
+Tailscale или узел Tailscale, который не стартовал, больше не останавливают
+VPN, а потерянный DNS-пакет уходит повторно через 1 секунду вместо ожидания в
+10 секунд. **Экран авто-группы показывает её проверку**: когда группу
+проверяли последний раз, когда следующая проверка, пинг и штрафы каждого
+участника. **QR-сканер читает код в любом месте кадра**, Start больше не
+зацикливается после обновления с заблокированным конфигом, а обновление
+подписок проходит тихо.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
-## ⚠️ Changed
-
-- **Your own auto groups: Add auto group… on the Servers screen.**
-  The ⋮ menu of the Servers screen has **Add auto group…** right under
-  **Add hop chain…**. A group is a row next to your servers; its members are
-  links to nodes anywhere, whole folders, subscriptions or Directions, top to
-  bottom. A new group starts in priority failover: the first live member is
-  used, `direct-out` as the last row is the reserve. Tap the row to set the
-  name, the mode and the members (drag to reorder, ✕ to remove, **Add member**
-  opens a tree of targets); a member that is gone or leads back into the group
-  is marked ⚠ and left out of the config while the group keeps working. Groups
-  can be picked as a detour and as a hop chain position, and every auto group
-  shows its mode badge. Deleting a group fixes up the chains, detours, rules and
-  default route that used it. Groups travel in LX Backup in the same form as in
-  the desktop launcher.
-
-- **Folder auto nodes: "All" nodes removed once, no new ones in folders.**
-  An auto node that took every server of its folder ("All") is removed on the
-  first start; rules, the default route and DNS servers that pointed at it move
-  to `vpn-1`, and one notice lists what moved. "Rule" and "Pick" auto nodes keep
-  working and are edited in their card. Folders no longer offer
-  **Add auto node…** — an auto group replaces it.
-
-- **Deleting a Direction or an auto group asks for one replacement.**
-  The confirmation lists the rules, the default route and the DNS servers that
-  use it and asks where to send them, `vpn-1` by default. Before, a Direction's
-  references moved to `vpn-1` silently, and a deleted group left them pointing
-  at nothing. Deleting a Direction from its editor opened on Home now works the
-  same way.
-
-- **A rule whose target is not in the config no longer stops the build.**
-  A rule pointing at a Direction or group that no longer exists (an imported
-  rule, a preset, a leftover) used to fail the whole build with "Config
-  invalid", and no new setting applied until the rule was fixed. Now the rule is
-  left out of the config (it stays in your settings), and the notice on Home
-  names the rule and the missing target; Show opens the warnings. A DNS server
-  dropped for a missing detour is named the same way. The notice shows only the
-  latest build.
-
-- **Core sing-box-lx `v1.14.7-lx.44` on upstream sing-box 1.14.7.**
-  A speed test without a node follows the routing rules like ordinary traffic.
-  A connection test through a manual group names the selected node. TCP through
-  the tunnel recovers after the process runs out of file descriptors. A REALITY
-  node whose server check fails answers with an error at once. A SOCKS or HTTP
-  node whose proxy accepts the connection and goes silent still fails after
-  15 s. DNS to foreign resolvers keeps going to the DNS engine through the
-  template's DNS rule.
-
 ## ✨ New
 
-- **Network Quality tab in Diagnostics.**
-  The core's network quality test: download and upload speed, responsiveness
-  under load (RPM) and idle latency, with a `low accuracy` mark where the core
-  gives one. Through defaults to `Core: routing rules` — the test goes the way
-  your traffic goes; pick a node or group to test through it. Config offers the
-  Apple and Cloudflare test servers or your own address. The test runs up to
-  20 s and can be stopped. RPM by the routing rules is lower than through a
-  node and is not comparable with it. The result shows speed and RPM even when
-  the core measured 0, as the desktop launcher does.
+- **Core sing-box-lx `v1.14.8-lx.52`, on upstream sing-box 1.14.8.**
+  A `tailscaled.state` that does not parse no longer stops the core: it is
+  set aside, and the node starts unregistered and logs in again with its
+  auth key or through the login link. A Tailscale node that fails to start
+  fails alone: the other servers keep working, and connections through that
+  node report the error.
 
-- **History of checks in the STUN and Network Quality tabs.**
-  Like URL Check: the last 20 checks with time and result; tap one to see its
-  saved result and parameters without a new run. Kept in memory until the app
-  restarts.
+  A DNS query over plain UDP that gets no answer is sent again after 1
+  second, then after 2 and 4 more. Before, one lost packet left the name
+  unresolved for 10 seconds.
 
-- **Node diagnostics for auto and manual groups.**
-  Check of a group runs the core's connection test through the group and says
-  which node the request went through: `Went through <node>`, after a failover
-  retry `Went through <node> after <node> failed`, for a nested group
-  `<group> → <node>`. STUN of a group shows the group's selection at start.
+  A server with a uTLS fingerprint and ALPN `http/1.1` (WebSocket and
+  HTTPUpgrade) no longer announces `h2` application settings in its
+  handshake, and an ECH rejection makes it repeat the handshake with the
+  server's configs. A MASQUE node whose JSON carries `tls` keys MASQUE does
+  not use (`utls`, `ech`, `reality`) now starts; before, such a key stopped
+  the whole config from loading.
 
-## 🔄 Other changes
+  From upstream 1.14.8: TLS fragmentation also splits the second ClientHello
+  after a HelloRetryRequest, UDP through the tunnel no longer drops bursts,
+  and sniffing of UDP and QUIC waits within one deadline.
 
-- **The home screen header scrolls with the node list when fewer than 4 rows would fit under it.**
-  In landscape on a phone, with a large font or in split screen the title,
-  Start/Stop, Direction, traffic and the Nodes line scroll together with the
-  nodes. Otherwise the header stays pinned as before.
+  The core now sends a short list of each group, and the app reads the full
+  membership of a group separately, so groups of any size keep every node on
+  the main screen, in Tasker and for the assistant.
 
-- **Large subscriptions are parsed faster.**
-  A subscription of 2,000 links or more is parsed in parts on several cores: on
-  6,000 links 0.9–1.6 s instead of 1.5–1.9 s, with the same node list.
+  A balancer no longer loses a pool slot for up to a whole check when two
+  servers outside the pool answer at the same moment. A `fastest` group that
+  holds its server now counts each scheduled check of that server as a check.
 
-- **The app log keeps the last 1,000 lines instead of 300** and records how long
-  each subscription refresh and the app start took.
+- **The screen of an auto group shows its check.**
+  The Overview tab of an auto group (the Direction's Auto, an auto-select
+  node, an auto group) has two rows under Mode while the VPN runs:
+  `Last check` (`2 min ago`) and `Next check` (`in 1 min`, `Checking…` while
+  a check runs, `Paused, group idle` when the core stopped checking a group
+  without traffic). The times tick while the screen is open. In the Members
+  list each member shows its last ping (dimmed when it is old), the node in use is marked with a dot, and a
+  member with penalties shows them; from 3 penalties the row turns red.
+
+- **Current speed on the home screen and in Statistics.**
+  A tap on the traffic bar of the home screen switches its ↑ / ↓ chips
+  between volume and speed (`128.0 KB/s`); the choice survives a restart. A
+  long press on the bar opens Statistics (before, a tap did). In Statistics,
+  Upload and Download show the speed, with the session volume under it.
+
+- **Clear a folder: delete all its servers and keep the folder.**
+  `Clear folder…` in the ⋮ menu above a folder's server list, or
+  `Clear folder` in the Delete folder? dialog, deletes every server of the
+  folder after a confirmation. The folder keeps its name, settings, auto
+  nodes and its place in Directions, so a fresh set of servers can be added
+  to it. Links to the deleted servers go as on any server deletion.
+
+- **Subscription and rule-set updates no longer show the Settings changed banner.**
+  The config is rebuilt quietly after an update, and with the VPN on the new
+  servers apply on the next start, without the restart banner (unless the
+  subscription or auto-reload is set to reload the tunnel). A manual update
+  ends with a short message: how many servers there are now, that the
+  subscriptions are up to date, or that the update failed. Downloading a rule
+  set on Routing is quiet too. A change you make yourself still shows the
+  banners.
+
+- **Long member lists open with the first 50 rows.**
+  In Add member, a folder or subscription with more than 50 servers shows 50
+  and `Show all N…`, which searches the tree by its name. In View details of
+  a group with more than 50 members, Members shows 50, the members in use
+  first, and `View all N…` opens the full list. Lists of 50 or fewer look as
+  before.
 
 ## 🩹 Fixed
 
-- **Restoring a backup with Replace rebuilds the config** ([#237](https://github.com/Leadaxe/LxBox/issues/237)).
-  The home screen and the generated config could keep the servers of the
-  previous setup until a server was switched off and on. Every restore path —
-  the Backup screen, quick restore from the empty home screen, receive from
-  phone and the Debug API — now rebuilds the config after the import.
+- **After an update, Start no longer loops on "L×Box was updated. Open the app once" when Lock config (debug) is on.**
+  The pinned config starts, and Start says it was not rebuilt. A failed
+  config rebuild after an update now shows its reason and is written to the
+  log.
 
-- **Reopening the app right after Back no longer cuts the window off the tunnel.**
-  If the app was closed with Back and opened again at once, the new window
-  could show `NETWORKS` instead of the Direction, Network Quality said "not
-  connected", the Debug API did not answer, and in some cases the VPN stopped
-  by itself about 15 s later with "Connection lost — VPN tunnel is not responding". The closing
-  window, which Android finishes after the new one is up, cut the connection
-  the new window had just made to the VPN service. Same on 2.26.1.
+- **The saved log (Debug → Log, exported debug log) keeps warnings and errors of earlier app runs instead of only the last one.**
 
-- **Picking a Masquerade value no longer loses an unsaved edit on the server screen.**
-  With an unsaved Tag edit, a Masquerade choice saved that Tag and replaced
-  an unsaved Source edit. While Tag or Source has an unsaved edit, Masquerade
-  now stays closed with "Source has unsaved changes.".
-
-- **Debug API `/assistant/check-url`: a failure inside the DNS stage names the DNS server** instead of blaming the exit.
+- **The QR scanner reads codes anywhere in the camera frame.**
+  Before, it looked only inside the central square, and a dense code held a
+  little off-center was not read. The square is gone; the scan still asks
+  before importing.
 
 </details>
 
 <details open>
 <summary><h2>🇷🇺 Русский</h2></summary>
 
-## ⚠️ Изменено
-
-- **Свои авто-группы: Add auto group… на экране серверов.**
-  В меню ⋮ экрана серверов есть **Add auto group…** сразу под
-  **Add hop chain…**. Группа — строка рядом с вашими серверами; её члены —
-  ссылки на узлы откуда угодно, целые папки, подписки или Направления, сверху
-  вниз. Новая группа начинает в priority failover: работает первый живой член,
-  `direct-out` последней строкой — запасной. Нажатие на строку открывает имя,
-  режим и состав (перетаскивание меняет порядок, ✕ убирает, **Add member**
-  открывает дерево целей); член, которого нет или который ведёт обратно в
-  группу, помечен ⚠ и не идёт в конфиг, а группа работает. Группу можно
-  выбрать как detour и как позицию цепочки хопов, у каждой авто-группы виден
-  значок режима. Удаление группы чинит цепочки, detour, правила и маршрут по
-  умолчанию, которые на неё ссылались. Группы переносятся в LX Backup в той же
-  форме, что у десктопного лаунчера.
-
-- **Авто-узлы в папках: узлы «All» удалены один раз, новых в папках нет.**
-  Авто-узел, бравший все серверы своей папки («All»), удаляется при первом
-  запуске; правила, маршрут по умолчанию и DNS-серверы, которые на него
-  указывали, переходят на `vpn-1`, одно уведомление перечисляет, что
-  перенесено. Авто-узлы «Rule» и «Pick» работают и правятся в своей карточке.
-  В папках больше нет **Add auto node…** — её заменяет авто-группа.
-
-- **Удаление Направления или авто-группы спрашивает одну замену.**
-  Подтверждение перечисляет правила, маршрут по умолчанию и DNS-серверы, которые
-  его используют, и спрашивает, куда их перевести, по умолчанию `vpn-1`. Раньше
-  ссылки на Направление молча уходили на `vpn-1`, а удалённая группа оставляла
-  их висеть в пустоте. Удаление Направления из редактора, открытого с главной,
-  работает так же.
-
-- **Правило, чьей цели нет в конфиге, больше не останавливает сборку.**
-  Правило на Направление или группу, которых больше нет (импортированное, из
-  пресета, оставшееся), раньше роняло всю сборку с «Config invalid», и новые
-  настройки не применялись, пока правило не исправят. Теперь правило не идёт в
-  конфиг (в настройках оно остаётся), а уведомление на главной называет правило
-  и пропавшую цель; Show открывает предупреждения. DNS-сервер, отброшенный
-  из-за несуществующего detour, назван так же. Уведомление показывает только
-  последнюю сборку.
-
-- **Ядро sing-box-lx `v1.14.7-lx.44` на апстримном sing-box 1.14.7.**
-  Тест скорости без узла идёт по правилам маршрутизации, как обычный трафик.
-  Тест соединения через ручную группу называет выбранный узел. TCP через туннель
-  восстанавливается после исчерпания файловых дескрипторов. REALITY-узел при
-  провале проверки сервера отвечает ошибкой сразу. SOCKS- или HTTP-узел, чей
-  прокси принял соединение и замолчал, по-прежнему отдаёт ошибку через 15 с.
-  DNS на чужие резолверы по-прежнему уходит в DNS-движок через DNS-правило
-  шаблона.
-
 ## ✨ Новое
 
-- **Вкладка Network Quality в Diagnostics.**
-  Тест качества сети ядра: скорость вниз и вверх, отзывчивость под нагрузкой
-  (RPM) и задержка в покое, с пометкой `low accuracy`, где её даёт ядро. Through
-  по умолчанию — `Core: routing rules`: тест идёт тем же путём, что ваш трафик;
-  выберите узел или группу, чтобы проверить через них. Config предлагает
-  тестовые серверы Apple и Cloudflare или свой адрес. Тест идёт до 20 с, его
-  можно остановить. RPM по правилам ниже, чем через узел, и с ним не
-  сравнивается. Итог показывает скорость и RPM, даже если ядро намерило 0, как
-  десктопный лаунчер.
+- **Ядро sing-box-lx `v1.14.8-lx.52` на апстримном sing-box 1.14.8.**
+  `tailscaled.state`, который не разбирается, больше не останавливает ядро:
+  файл откладывается, узел стартует без регистрации и входит заново по
+  ключу или по ссылке входа. Узел Tailscale, который не стартовал, отказывает
+  один: остальные серверы работают, а соединения через этот узел получают
+  ошибку.
 
-- **История проверок во вкладках STUN и Network Quality.**
-  Как в URL Check: последние 20 проверок со временем и итогом; нажатие
-  показывает сохранённый результат и параметры без нового прогона. Хранится в
-  памяти до перезапуска приложения.
+  DNS-запрос по обычному UDP без ответа уходит повторно через 1 секунду,
+  потом ещё через 2 и 4. Раньше один потерянный пакет оставлял имя без
+  ответа на 10 секунд.
 
-- **Диагностика узла у авто- и ручных групп.**
-  Check у группы запускает тест соединения ядра через группу и говорит, через
-  какой узел прошёл запрос: `Went through <узел>`, после повтора failover —
-  `Went through <узел> after <узел> failed`, у вложенной группы —
-  `<группа> → <узел>`. STUN у группы показывает выбор группы на старте.
+  Сервер с отпечатком uTLS и ALPN `http/1.1` (WebSocket и HTTPUpgrade)
+  больше не объявляет в рукопожатии настройки приложения для `h2`, а отказ
+  ECH заставляет повторить рукопожатие с конфигами сервера. Узел MASQUE, в
+  JSON которого есть ключи `tls`, не используемые MASQUE (`utls`, `ech`,
+  `reality`), теперь стартует; раньше такой ключ не давал загрузиться всему
+  конфигу.
 
-## 🔄 Прочее
+  Из апстрима 1.14.8: TLS-фрагментация режет и второй ClientHello после
+  HelloRetryRequest, UDP через туннель больше не теряет пачки пакетов,
+  сниффинг UDP и QUIC укладывается в один срок.
 
-- **Шапка главной уезжает вместе со списком узлов, если под ней поместилось бы меньше 4 строк.**
-  В альбомной на телефоне, при крупном шрифте или в split-screen заголовок,
-  Start/Stop, Direction, трафик и строка Nodes прокручиваются вместе с узлами. В
-  остальных случаях шапка закреплена, как раньше.
+  Ядро теперь отдаёт короткий список каждой группы, а полный состав группы
+  приложение читает отдельно, поэтому группы любого размера сохраняют все
+  узлы на главной, в Tasker и для ассистента.
 
-- **Большие подписки разбираются быстрее.**
-  Подписка от 2000 ссылок разбирается по частям на нескольких ядрах: на 6000
-  ссылок — 0,9–1,6 с вместо 1,5–1,9 с, список узлов тот же.
+  Балансер больше не теряет слот пула на время целой проверки, когда два
+  сервера вне пула отвечают одновременно. Группа `fastest`, которая
+  удерживает сервер, теперь считает проверкой каждую плановую проверку этого
+  сервера.
 
-- **Журнал приложения хранит последние 1000 строк вместо 300** и записывает,
-  сколько заняли каждое обновление подписки и запуск приложения.
+- **Экран авто-группы показывает её проверку.**
+  На вкладке Overview авто-группы (Auto Направления, узел автовыбора,
+  авто-группа) под Mode, пока VPN работает, две строки: `Last check`
+  (`2 min ago`) и `Next check` (`in 1 min`, `Checking…` во время проверки,
+  `Paused, group idle`, когда ядро перестало проверять группу без трафика).
+  Время тикает, пока экран открыт. В списке Members у каждого участника
+  последний пинг (бледный, если он старый), узел в работе отмечен точкой, а у участника со штрафами они
+  показаны; с 3 штрафов строка красная.
+
+- **Текущая скорость на главной и в Statistics.**
+  Тап по панели трафика на главной переключает её ↑ / ↓ между объёмом и
+  скоростью (`128.0 KB/s`); выбор сохраняется после перезапуска. Долгое
+  нажатие на панель открывает Statistics (раньше — тап). В Statistics у
+  Upload и Download показана скорость, под ней объём за сессию.
+
+- **Очистка папки: удалить все её серверы, папку оставить.**
+  `Clear folder…` в меню ⋮ над списком серверов папки или `Clear folder` в
+  диалоге Delete folder? удаляет все серверы папки после подтверждения.
+  Папка сохраняет имя, настройки, авто-узлы и место в Направлениях, и в неё
+  можно залить новый набор серверов. Ссылки на удалённые серверы снимаются,
+  как при любом удалении сервера.
+
+- **Обновление подписок и rule-set больше не показывает баннер Settings changed.**
+  После обновления конфиг пересобирается тихо, а при включённом VPN новые
+  серверы применяются при следующем старте, без баннера перезапуска (если
+  подписка или автоперезагрузка не настроены перезапускать туннель). Ручное
+  обновление заканчивается коротким сообщением: сколько теперь серверов,
+  что подписки актуальны или что обновить не удалось. Скачивание rule set на
+  Routing тоже тихое. Изменение, сделанное вами, по-прежнему показывает
+  баннеры.
+
+- **Длинные списки участников открываются первыми 50 строками.**
+  В Add member папка или подписка, где больше 50 серверов, показывает 50 и
+  `Show all N…`, которая ищет по её имени в дереве. В View details группы,
+  где больше 50 участников, Members показывает 50, первыми те, что в работе,
+  а `View all N…` открывает полный список. Списки до 50 выглядят как раньше.
 
 ## 🩹 Исправлено
 
-- **Восстановление бэкапа в режиме Replace пересобирает конфиг** ([#237](https://github.com/Leadaxe/LxBox/issues/237)).
-  Главная и сгенерированный конфиг могли оставаться со серверами прежней
-  настройки, пока сервер не выключали и не включали. Все пути восстановления —
-  экран Backup, быстрое восстановление с пустой главной, приём с телефона и
-  Debug API — теперь пересобирают конфиг после импорта.
+- **После обновления Start больше не зацикливается на «L×Box обновлён. Откройте приложение один раз», когда включён «Блокировать конфиг (debug)».**
+  Стартует закреплённый конфиг, а Start сообщает, что он не пересобран.
+  Неудачная пересборка конфига после обновления теперь показывает причину и
+  пишется в лог.
 
-- **Повторное открытие сразу после «Назад» больше не отрезает окно от туннеля.**
-  Если закрыть приложение кнопкой «Назад» и сразу открыть, новое окно могло
-  показывать `NETWORKS` вместо Направления, Network Quality писал «not
-  connected», Debug API не отвечал, а иногда примерно через 15 с VPN
-  останавливался сам с «Connection lost — VPN tunnel is not responding». Закрывающееся окно,
-  которое Android завершает уже после старта нового, обрывало новому окну
-  только что установленную связь со службой VPN. Так же было в 2.26.1.
+- **Сохранённый лог (Debug → Log, экспорт отладочного лога) хранит предупреждения и ошибки прошлых запусков приложения, а не только последнего.**
 
-- **Выбор в Masquerade больше не теряет несохранённую правку на экране сервера.**
-  При несохранённом Tag выбор маскировки сохранял этот Tag и затирал
-  несохранённый текст Source. Пока в Tag или Source есть несохранённая
-  правка, Masquerade закрыт с подсказкой «Source has unsaved changes.».
-
-- **Debug API `/assistant/check-url`: сбой внутри стадии DNS называет DNS-сервер**, а не выход.
+- **QR-сканер читает код в любом месте кадра.**
+  Раньше он искал только внутри центрального квадрата, и плотный код чуть
+  в стороне от центра не читался. Квадрата больше нет; перед импортом скан
+  по-прежнему спрашивает подтверждение.
 
 </details>
 
@@ -252,7 +205,7 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.26.2-arm64-v8a.apk
+adb install -r LxBox-v2.26.4-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -262,4 +215,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.26.1](docs/releases/v2.26.1.md).
+Previous release / Предыдущий релиз: [v2.26.3](docs/releases/v2.26.3.md).

@@ -24,6 +24,7 @@ import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -238,21 +239,6 @@ class BoxService(
                     offloadFromMain("ACTION_RESET_NETWORK") {
                         lastResetNetworkAt = SystemClock.elapsedRealtime()
                         commandServer.get()?.resetNetwork()
-                    }
-                }
-                BoxVpnService.ACTION_CLEAR_DNS_CACHE -> {
-                    // §263 — удалить cache.db, затем serviceReload: startOrReloadService
-                    // закрывает старый box-инстанс (освобождает fd cache.db) и
-                    // поднимает новый, который создаёт чистый cache.db. Delete
-                    // перед reload — старый инстанс ещё держит unlink'нутый inode,
-                    // новый пишет в свежий файл. Тоннель дропается ~3с (как reload).
-                    //
-                    // §373 — весь блок off-main: тот же reload внутри. Delete едет в
-                    // ту же корутину, чтобы порядок delete→reload не разъехался.
-                    Log.d(TAG, "[vpn] receiver: ACTION_CLEAR_DNS_CACHE → delete cache.db + serviceReload() (off-main)")
-                    offloadFromMain("ACTION_CLEAR_DNS_CACHE") {
-                        BoxVpnService.deleteCacheDbFile()
-                        serviceReload()
                     }
                 }
                 BoxVpnService.ACTION_UPDATE_NOTIFICATION -> {
@@ -543,7 +529,6 @@ class BoxService(
                 addAction(BoxVpnService.ACTION_RECONNECT)   // §182
                 addAction(BoxVpnService.ACTION_RELOAD)
                 addAction(BoxVpnService.ACTION_RESET_NETWORK)
-                addAction(BoxVpnService.ACTION_CLEAR_DNS_CACHE)   // §263
                 addAction(BoxVpnService.ACTION_UPDATE_NOTIFICATION)   // §223
                 // §340 — вне when(mode): нудж на пробуждение экрана нужен в любом
                 // фоновом режиме (стухший NAT от энергорежима не зависит).
@@ -580,6 +565,14 @@ class BoxService(
                 BoxApplication.ensureLibbox()
                 startCommandServer()
                 startSingbox()
+            } catch (e: CancellationException) {
+                // 797 — отказ старта (`stopAndAlert`) сам останавливает сервис:
+                // `stopSelf` → `onDestroy` → `serviceScope.cancel()`, и эта
+                // корутина получает отмену на выходе из `withContext`. Это не
+                // сбой старта: второй `stopAndAlert` с текстом отмены был
+                // лишней ошибкой в логе.
+                Log.d(TAG, "[vpn] start coroutine cancelled: ${e.message}")
+                throw e
             } catch (t: Throwable) {
                 Log.e(TAG, "Start failed", t)
                 // Payload (t.message) — OS/kernel passthrough, не переводится.
@@ -740,7 +733,9 @@ class BoxService(
         // не принять (2.25.x → 2.26.0). Собирает конфиг только окно, поэтому
         // здесь не стартуем, а оставляем пометку — окно пересоберёт и поднимет
         // VPN само. Из окна сюда со старым конфигом не попадают: Start там
-        // пересобирает грязный конфиг до старта.
+        // пересобирает грязный конфиг, а не пересобранный (сбой сборки) не
+        // запускает; заблокированный (Debug API) пересохраняет с новой
+        // отметкой (задача 797).
         if (ConfigFile.isFromOtherVersion(service)) {
             ConfigFile.markStartAfterRebuild(service)
             stopAndAlert(L10n.str(service, R.string.stop_alert_config_from_other_version))

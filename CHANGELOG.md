@@ -8,6 +8,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
+  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
+  the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
+  is imported and connects as before, with the regular REALITY check; the
+  core of this app has no ML-DSA-65 check, and it is not planned. Before,
+  the key was dropped silently or as an unknown link parameter.
+  (RU: Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная
+  проверка не идёт: у ссылки с `pqv` и у Xray-конфига с `mldsa65Verify`
+  появляется предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел
+  импортируется и подключается как раньше, с обычной проверкой REALITY.
+  Раньше ключ терялся молча или как неизвестный параметр ссылки.)
+
 ### Fixed
 
 - **Test servers: a failed core call no longer hangs the test
@@ -19,6 +33,324 @@
 - **Keyboard no longer changes links, JSON and other values the app parses
   ([task 713](docs/spec/tasks/713-ios-flows-from-android.md)).** Autocorrect
   and smart punctuation are off in those fields.
+- **The Private IPs rule from a launcher file arrives turned on.** The
+  launcher names this rule differently, so after Transfer to desktop →
+  Import it came turned off, and local network
+  traffic went through the proxy. Now it arrives on, with the same outbound.
+  A backup made by L×Box reads as before.
+  (RU: Правило Private IPs из файла лаунчера приходит включённым. В лаунчере
+  оно называется иначе, поэтому после Transfer to desktop → Import приходило
+  выключенным, и трафик локальной сети шёл в прокси.
+  Теперь приходит включённым, с тем же выходом. Бэкап L×Box читается как
+  раньше.)
+- **The DNS options hint of a rule-set rule tells the truth.** It said an
+  IP-only rule-set never matches DNS queries; in fact such a rule-set under
+  DNS options stops the VPN from starting. The hint now reads: `Works only
+  with rule-sets that contain domains. An IP-only rule-set here stops the
+  VPN from starting.`
+  (RU: Подсказка DNS-опций у правила с rule-set говорит правду. Раньше она
+  говорила, что набор из одних IP просто не совпадает с DNS-запросами; на
+  деле такой набор под DNS-опциями не даёт VPN запуститься. Теперь
+  подсказка так и говорит.)
+
+## [2.26.4] — 2026-12-08
+
+### Added
+
+- **Core sing-box-lx `v1.14.8-lx.52` on upstream sing-box 1.14.8 ([details](docs/spec/tasks/795-core-lx51-group-status.md)).**
+  A corrupt `tailscaled.state` or a Tailscale node that fails to start no
+  longer stops the core; an unanswered UDP DNS query is resent after 1 s;
+  uTLS handshake fixes (ALPS, ECH retry); a MASQUE node with unused `tls`
+  keys loads. The group list from the core is short, and the app reads the
+  full membership of a group with `GetGroup`, so groups of any size keep
+  every node. A balancer keeps the pool slot of a server that has just
+  answered; a hold group counts the scheduled check of its held server.
+  (RU: Ядро lx.52 на sing-box 1.14.8: битое состояние Tailscale и упавший
+  узел Tailscale не останавливают ядро, DNS по UDP повторяется через 1 с,
+  исправления рукопожатия uTLS, MASQUE с лишними ключами `tls` грузится;
+  полный состав группы читается через `GetGroup`; балансер не теряет слот
+  только что ответившего сервера, hold считает плановую проверку.)
+- **The screen of an auto group shows its check ([details](docs/spec/features/006-DETOUR_AND_BALANCE/FUNCTIONS/group-check-status.md)).**
+  `Last check` and `Next check` rows under Mode; each member shows its last
+  ping, the node in use and its penalties. Polled while the screen is open.
+  (RU: Экран авто-группы показывает последнюю и следующую проверку, пинг,
+  узел в работе и штрафы участников; опрос, пока экран открыт.)
+
+- **Current speed on the home screen and in Statistics ([details](docs/spec/tasks/800-current-speed-home-stats.md)).**
+  A tap on the home traffic bar switches volume / speed; a long press opens
+  Statistics, which shows the speed with the session volume under it.
+  (RU: Тап по панели трафика переключает объём и скорость, долгое нажатие
+  открывает Statistics со скоростью и объёмом под ней.)
+- **Clear a folder: delete all its servers and keep the folder ([details](docs/spec/tasks/799-clear-folder.md)).**
+  The folder keeps its name, settings, auto nodes and place in Directions.
+  (RU: Очистка папки — удалить все её серверы, папку оставить.)
+- **Subscription and rule-set updates are quiet ([details](docs/spec/tasks/801-quiet-subscription-update.md)).**
+  No Settings changed banner after an update and no restart banner when only
+  subscriptions changed; a manual update shows a short result message; a
+  rule-set download on Routing is quiet. A change made by the person still
+  shows the banners.
+  (RU: Обновление подписок и rule-set без баннеров; ручное обновление
+  показывает короткий итог; правка пользователя по-прежнему с баннерами.)
+
+### Changed
+
+- **Long member lists open with the first 50 rows ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  In the Add member tree a folder or subscription over 50 rows shows 50 and
+  **Show all N…**, which searches the tree by its name. In View details of a
+  group over 50 members, Members shows 50 (members in use first) and
+  **View all N…** opens the full list. Lists of 50 or fewer look as before.
+  (RU: Длинные списки участников раскрываются первыми 50 строками: в дереве Add
+  member — папка или подписка и строка **Show all N…** с поиском по её
+  имени; в View details группы — 50 участников, первыми те, кто в работе, и
+  **View all N…** с полным списком. Списки до 50 — как раньше.)
+
+### Fixed
+
+- **Start no longer loops after an update with Lock config (debug) on ([details](docs/spec/tasks/797-stale-config-start-loop.md)).**
+  The pinned config starts and Start says it was not rebuilt; a failed config
+  rebuild after an update shows its reason and is logged.
+  (RU: Start не зацикливается после обновления при «Блокировать конфиг»;
+  неудачная пересборка показывает причину и пишется в лог.)
+- **The saved app log keeps warnings of earlier runs ([details](docs/spec/tasks/798-applog-keeps-previous-runs.md)).**
+  The first warning of a new run no longer rewrites `applog.txt` /
+  `corelog.txt`; lines of earlier runs stay within the same limit.
+  (RU: Сохранённый лог хранит предупреждения прошлых запусков.)
+- **QR scanner searches the entire camera frame ([details](docs/spec/tasks/796-qr-scan-full-frame.md)).**
+  Dense or off-center QR codes are no longer clipped by the central square
+  before decoding.
+
+## [2.26.3] — 2026-12-05
+
+### Added
+
+- **A downloaded rule set can be looked into ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  The eye next to the cloud in the Rule sets block of a rule (and of a preset
+  rule) opens the set read by the core: the number of rules and entries of each
+  kind, whether the set is a flat list (any entry matches) or has rules that
+  need several conditions at once, and the set as JSON with every long list cut
+  to 100 entries and `… N more`. `.srs` and source `.json` sets; with several
+  sets in a rule, pick one by name first.
+  (RU: Скачанный набор правил можно посмотреть: глаз рядом с облаком в блоке
+  Rule sets правила и правила из пресета открывает набор, прочитанный ядром, —
+  число правил и записей по видам, плоский это список или в нём есть правила
+  с несколькими условиями сразу, и сам набор JSON-ом, где длинные списки
+  обрезаны до 100 записей с `… N more`.)
+- **Search in the node pickers ([details](docs/spec/tasks/793-node-picker-search.md)).**
+  A magnifier in the header of every window that picks a node from a long
+  list: a chain position, a detour, an auto group member, the target of a
+  rule or of a DNS server (on the Servers row of its menu), `Through` in the
+  STUN and Network quality diagnostics. The list is filtered by the name and
+  the line under it, ignoring case; sections without a match are hidden;
+  `No matches` when nothing is found.
+  (RU: Поиск в окнах выбора узла: лупа в заголовке у позиции цепочки, detour,
+  участника авто-группы, цели правила или DNS-сервера (в строке Servers её
+  меню), `Through` в диагностике STUN и Network quality. Фильтр по имени и
+  строке под ним без учёта регистра; разделы без совпадений скрываются, если
+  ничего нет — `No matches`.)
+- **The noise of an Xray WireGuard config is carried into the node's AmneziaWG fields ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  A WireGuard entry that dials through a `freedom` with `settings.noises`
+  (the WARP generator's Xray config) now sends that noise: fixed `hex`
+  packets become `i1`…`i5`, random packets become `jc`/`jmin`/`jmax`. Delays
+  and text noise have no AmneziaWG counterpart; the node says so with a
+  note, and values outside the AmneziaWG limits are left out with a warning.
+  Root servers already stored from such a config pick it up without any
+  action.
+  (RU: Шум Xray-конфига WireGuard переносится в поля AmneziaWG узла:
+  фиксированные hex-пакеты — в `i1`…`i5`, случайные — в `jc`/`jmin`/`jmax`;
+  задержки и текстовый шум не переносятся, узел говорит об этом заметкой,
+  значения вне границ AmneziaWG снимаются с предупреждением. Уже
+  сохранённые в корне серверы из такого конфига подхватывают это сами.)
+- **A rule or a DNS server can go straight to a server ([details](docs/spec/tasks/790-rule-target-servers.md)).**
+  The target of an own rule, a preset rule's outbound and the detour of a DNS
+  server can now be a single root server, a Tailscale node, an auto group or
+  a root hop chain. The picker has three groups: System, Directions and
+  Servers; Servers is collapsed until tapped, and a server row shows its
+  protocol or kind on the right. Subscription and folder nodes are not
+  offered as a target, because their tags change on refresh. A rule that
+  points at a target missing from the build is left out with a warning.
+  (RU: Целью собственного правила, переменной outbound правила из пресета и
+  detour DNS-сервера теперь может быть одиночный корневой сервер, узел
+  Tailscale, авто-группа или корневая цепочка. В пикере три группы: System,
+  Directions и Servers; Servers свёрнута, пока не нажмёшь, у строки сервера
+  справа протокол или вид. Узлы подписок и папок целью не предлагаются: их
+  теги меняются при обновлении. Правило, чья цель отсутствует в сборке,
+  пропускается с предупреждением.)
+- **Home filters are kept between launches ([details](docs/spec/tasks/083-per-channel-filter-memory.md)).**
+  The node filters on Home (regex, protocols, transports, sources, ping) and
+  the detour and non-matching toggles are stored for each Direction and no
+  longer reset on launch. On the collapsed filter panel a dot shows that a
+  filter is active.
+  (RU: Фильтры узлов на главной (регулярка, протоколы, транспорт, источники,
+  пинг) и переключатели detour и non-matching запоминаются для каждого
+  Направления и не сбрасываются при запуске. На свёрнутой панели фильтров
+  точка показывает, что фильтр включён.)
+- **Updating subscriptions by hand (⟳) runs in parallel ([details](docs/spec/tasks/027F-subscription-auto-update/spec.md)).**
+  Subscriptions download up to 10 at a time and up to 4 from one host, with
+  no pause between them; the config is rebuilt once at the end. Automatic
+  updates still go one by one with the pause.
+  (RU: Ручное обновление подписок (⟳) идёт параллельно: до 10 одновременно
+  и до 4 с одного хоста, без пауз между ними; конфиг пересобирается один раз
+  в конце. Автообновление по-прежнему идёт по одной подписке с паузой.)
+- **A folder or subscription member of a manual auto group can be filtered by node name ([details](docs/spec/tasks/782-link-groups.md)).**
+  "Nodes of this folder/subscription…" opens a window with a regex, an
+  invert switch, a full-screen node picker and a live count of matches. Only
+  matching nodes join the group; a filter that matches nothing or is invalid
+  drops the member instead of taking all nodes. Changing the source prefix
+  rewrites the prefix inside such filters. The auto group screen is split
+  into two tabs, Settings and Members · N. Disabled nodes are listed dimmed
+  in the filter window and the full-screen filter, including those of a
+  subscription disabled before the app started; they still do not join the
+  group.
+  (RU: У участника «папка/подписка» ручной авто-группы можно задать фильтр
+  по имени узла: «Nodes of this folder/subscription…» открывает окно с
+  регуляркой, переключателем invert, полноэкранным выбором узлов и живым
+  счётчиком совпадений. В группу попадают только подходящие узлы;
+  фильтр без совпадений или с ошибкой убирает участника, а не берёт все
+  узлы. Смена префикса источника переписывает префикс внутри таких
+  фильтров. Окно авто-группы разделено на две вкладки: Settings и Members ·
+  N. Выключенные узлы показаны в окне фильтра и в полноэкранном фильтре
+  серыми, в том числе у подписки, выключенной до запуска; в группу они по-
+  прежнему не входят.)
+
+### Fixed
+
+- **Core sing-box-lx `v1.14.7-lx.49`: a fastest auto group leaves a dead node within seconds.**
+  The group no longer waits for the end of the whole check to leave a dead
+  selected node: on a group of 983 nodes it used to stay on it for 7–12
+  minutes. A failed connection no longer marks a node dead: it is retried
+  once through another node, and a node through which connections keep
+  failing gets penalties and drops below the others for one to three
+  intervals.
+  (RU: Ядро sing-box-lx `v1.14.7-lx.49`: авто-группа fastest уходит с
+  мёртвого узла за секунды, не дожидаясь конца всей проверки, — на группе
+  из 983 узлов она держалась на нём 7–12 минут. Ошибка соединения больше
+  не объявляет узел мёртвым: соединение один раз повторяется через другой
+  узел, а узел, через который соединения раз за разом не открываются,
+  получает штрафы и на один–три интервала опускается ниже остальных.)
+- **Core sing-box-lx `v1.14.7-lx.48`: AmneziaWG decoys of a WARP node are sent as written ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  On a WireGuard node with both `reserved` and AmneziaWG fields (`i1`…`i5`,
+  junk packets) the core no longer overwrites bytes 1–3 of each decoy with
+  `reserved`; a QUIC-like decoy keeps its version bytes.
+  (RU: Ядро sing-box-lx `v1.14.7-lx.48`: приманки AmneziaWG у узла WARP
+  уходят как записаны — ядро больше не заменяет байты 1–3 каждой приманки
+  значением `reserved`.)
+- **Groups of a subscription can be switched off ([details](docs/spec/tasks/283F-subscription-node-disable/spec.md)).**
+  The toggle of a group from the subscription body (`urltest`, `selector`)
+  now switches it off like a node, and so do Disable all and the off
+  counter; the group stays off after a refresh and a restart. Its members
+  are ordinary nodes with their own toggles.
+  (RU: Группы подписки выключаются: тогл группы из тела подписки (`urltest`,
+  `selector`) теперь выключает её, как обычный узел, — так же «выключить
+  все» и счётчик off; группа остаётся выключенной после обновления и
+  перезапуска. Её члены — обычные узлы со своими тоглами.)
+- **A Tailscale node that another server dials through keeps its login ([details](docs/spec/tasks/794-tailscale-detour-endpoint-state.md)).**
+  When a Tailscale endpoint and a server with `detour` to it came in one JSON
+  config, a rebuild with the VPN off deleted the endpoint's state, and a
+  one-time key could not log it in again. The state now stays while the
+  server is kept and goes when the server is deleted; a login made on 2.26.2
+  that is still on the device is kept after the update. A directory set by
+  the node's own `state_directory` is never deleted, even after the node is.
+  (RU: Узел Tailscale, через который звонит другой сервер, не теряет вход:
+  если endpoint и сервер с `detour` на него пришли одним JSON-конфигом,
+  пересборка при выключенном VPN удаляла состояние endpoint'а. Теперь оно
+  живёт, пока есть сервер; вход, сделанный на 2.26.2 и ещё не удалённый,
+  после обновления сохраняется; каталог из своего `state_directory` узла
+  не удаляется никогда, даже после удаления узла.)
+- **The Action field of the rule editor is translated.**
+  (RU: Поле Action в редакторе правила переведено.)
+- **Deleting one copy of a preset rule no longer deletes the rule-set files the other copy uses ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  The files go when no rule uses them; the Debug API deletes them the same
+  way.
+  (RU: Удаление одной копии правила из пресета больше не стирает файлы
+  наборов, которыми пользуется другая копия; файлы удаляются, когда ими не
+  пользуется ни одно правило, Debug API удаляет их так же.)
+- **A server that dials through another entry of its JSON config no longer turns into "Unreadable entry" in a folder ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  Pasting, importing by URL or moving such a server into a folder keeps the
+  entries it dials through (Xray `dialerProxy`, sing-box `detour`), for
+  example the WARP generator's WireGuard with a `freedom` noise entry.
+  (RU: Сервер, который звонит через другую запись своего JSON-конфига, в
+  папке больше не становится «Unreadable entry»: вставка, импорт по ссылке и
+  перенос в папку сохраняют записи, через которые он звонит.)
+- **A folder member shows its info mark ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  A server in a folder with an info-level note (for example "WireGuard: part
+  of the Xray noise not carried over") now has the dimmed ⓘ in its protocol
+  line, as in the subscription node list; a tap opens the node's
+  notifications.
+  (RU: Член папки показывает свою info-пометку: у сервера в папке со
+  сведениями уровня info теперь есть приглушённый ⓘ в строке протокола, как
+  в списке узлов подписки; тап открывает уведомления узла.)
+- **The node screen shows the notes of its own server when a folder member and a root server share a name ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  A server moved to a folder while its copy stays in the root no longer
+  shows the other copy's warnings on its node screen or in its row on
+  Servers. The same holds for its row in the home node list and its
+  outbound screen, and opening the owner of the node leads to its own
+  entry. The dot on the
+  Diagnostics tab of a node with only info-level notes is now the dimmed
+  colour of the ⓘ mark, not the warning colour.
+  (RU: Экран узла показывает пометки своего сервера, когда у члена папки и
+  у сервера в корне одно имя: сервер, перенесённый в папку при оставшейся в
+  корне копии, больше не показывает предупреждения копии ни на экране
+  узла, ни в своей строке на Servers. Так же в своей строке списка узлов
+  на главном экране и на своём экране исходящего, а переход к владельцу
+  узла ведёт к своей записи. Точка на вкладке
+  Diagnostics у узла только с info-пометками теперь приглушённого цвета
+  значка ⓘ, а не цвета предупреждения.)
+- **A member picked by hand in a manual group is remembered ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  Picking a member of a group of the manual kind, on the home screen or on
+  the group's outbound screen, is now stored with the group (a folder's
+  group or a subscription's `selector`) and stays after a rebuild of the
+  config or a restart. Before, the pick lived only in the running core.
+  (RU: Выбранный вручную член группы ручного рода запоминается: выбор на
+  главном экране или на экране исходящего группы хранится у группы (папки
+  или `selector` подписки) и переживает пересборку конфига и перезапуск.
+  Раньше выбор жил только в запущенном ядре.)
+- **When Start fails after a server was switched off for a core error, the error shown is the one that stopped the start ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  The core rejected the config naming a server, the server was switched
+  off, and the next check of the config failed with another error. The
+  screen showed only the first error, about the server already switched
+  off; now the error the check ended with follows it. When the config
+  can't be rebuilt after a server is switched off, the screen says
+  "Couldn't rebuild the config after the core rejected it", with the
+  build's own error after it when there is one; before, the first error
+  stayed on the screen.
+  When the switch-offs reach the round limit and the answer is Stop, the
+  last error of the core is shown; before, nothing was.
+  (RU: Когда старт не удался после выключения сервера из-за ошибки ядра,
+  показывается ошибка, на которой старт остановился: ядро отвергло конфиг,
+  назвав сервер, сервер выключен, а следующая проверка конфига упала с
+  другой ошибкой. Экран показывал только первую ошибку, про уже
+  выключенный сервер; теперь за ней следует та, которой кончилась
+  проверка. Если после выключения сервера конфиг не пересобрался, экран
+  пишет «Не удалось пересобрать конфиг после отказа ядра» и, если есть,
+  ошибку сборки; раньше на экране оставалась первая ошибка. На пределе кругов
+  выключения ответ Stop показывает последнюю ошибку ядра; раньше не
+  показывалось ничего.)
+- **URL Check follows the real route of a domain rule ([details](docs/spec/tasks/790-rule-target-servers.md)).**
+  The test now enters the core through the mode's inbound (tun-in or
+  mixed-in), so rules by domain match as they do for real traffic. "Any app"
+  no longer falls into the Unknown traffic preset and shows a path past the
+  VPN. On Connect a line under the result says that rules by domain are not
+  matched, because Connect sends no data. The assistant's URL check names
+  the root route, not the route of a DNS detour.
+  (RU: URL Check входит в ядро через inbound режима (tun-in или mixed-in),
+  поэтому правила по домену срабатывают как для настоящего трафика. «Any
+  app» больше не попадает в пресет Unknown traffic и не показывает путь
+  мимо VPN. На Connect под результатом строка: правила по домену не
+  проверяются, потому что Connect не передаёт данных. Проверка URL
+  ассистентом называет корневой маршрут, а не маршрут DNS-detour.)
+- **The auto group screens read correctly at a large font ([details](docs/spec/tasks/782-link-groups.md)).**
+  The "· N off" count is shown in the full-screen node filter too, and a
+  group without members no longer shows the "none of its members is live"
+  banner. The auto-select modes and their hints are translated into Russian
+  and Chinese, the preview lines of a Direction go through the translation
+  catalog, and mode labels and paired fields wrap or stack instead of being
+  cut at font scale 1.5.
+  (RU: В полноэкранном фильтре узлов тоже показывается «· N off»; у группы
+  без участников нет плашки «none of its members is live». Режимы
+  авто-выбора и их подсказки переведены на русский и китайский, строки
+  предпросмотра Направления идут через каталог переводов, подписи режимов и
+  парные поля переносятся или встают столбцом, а не обрезаются при
+  масштабе шрифта 1.5.)
 
 ## [2.26.2] — 2026-12-02
 
@@ -64,8 +396,8 @@
   (RU: Правило, чьей цели нет в конфиге, не идёт в конфиг, а не роняет сборку;
   главная называет правило и пропавшую цель, уведомление — только о последней
   сборке.)
-- **Core sing-box-lx `v1.14.7-lx.44` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
-  (RU: Ядро sing-box-lx `v1.14.7-lx.44` на sing-box 1.14.7.)
+- **Core sing-box-lx `v1.14.7-lx.45` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: Ядро sing-box-lx `v1.14.7-lx.45` на sing-box 1.14.7.)
 - **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
   A subscription of 2,000 links or more is parsed in parts on several cores.
   On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list
@@ -97,9 +429,18 @@
 - **Reopening the app right after Back no longer cuts the window off the tunnel and no longer stops the VPN ([details](docs/spec/tasks/786-window-reopen-old-engine-detach.md)).**
   (RU: Повторное открытие сразу после «Назад» больше не отрезает окно от
   туннеля и не останавливает VPN.)
+- **Node and group Check, STUN and Network Quality are no longer cut off by the automatic ping when it ends ([details](docs/spec/tasks/778-network-quality-test.md)).**
+  (RU: Check узла и группы, STUN и Network Quality больше не обрываются
+  автоматическим пингом по его окончании.)
 - **Picking Masquerade with an unsaved Tag no longer saves it and overwrites an unsaved Source edit ([details](docs/spec/tasks/788-masquerade-unsaved-tag-overwrite.md)).**
   (RU: Выбор Masquerade при несохранённом Tag больше не сохраняет его и не
   затирает несохранённую правку Source.)
+- **Clear DNS cache no longer resets the node chosen in a Direction: with the VPN on it calls the core's clearDNSCache, no cache file delete and no core restart ([details](docs/spec/tasks/263-clear-dns-cache.md)).**
+  (RU: Clear DNS cache больше не сбрасывает выбранный в Направлении узел:
+  при включённом VPN — вызов ядра, без удаления файла кэша и перезапуска.)
+- **With Packet sniffing off, DNS queries to other resolvers go through the DNS engine: the Hijack DNS rule matches protocol dns or port 53 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: При выключенном Packet sniffing DNS-запросы к чужим резолверам
+  идут через DNS-движок: правило Hijack DNS — protocol dns или порт 53.)
 
 ## [2.26.1] — 2026-12-01
 

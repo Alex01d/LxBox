@@ -17,7 +17,6 @@ import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../services/tag_resolver.dart';
 import '../models/server_list.dart';
-import 'subscriptions_screen/entry_delete_title.dart';
 import '../models/ui_msg.dart';
 import '../services/error_humanize.dart';
 import '../services/node_hash.dart';
@@ -37,6 +36,7 @@ import '../services/url_launcher.dart';
 import 'probe_gate_mixin.dart';
 import 'subscriptions_screen/entry_context_menu.dart'
     show showEditSourceDialog, showFileRepickSnack;
+import 'subscriptions_screen/update_result_snack.dart';
 import 'subscription_detail_screen/detour_mode.dart';
 import 'subscription_detail_screen/subscription_detail_format.dart';
 import 'subscription_detail_screen/tag_prefix_cascade.dart';
@@ -49,7 +49,7 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
-import '../services/link_groups/link_group_refs.dart';
+import 'target_delete_confirm.dart';
 
 class SubscriptionDetailScreen extends StatefulWidget {
   const SubscriptionDetailScreen({
@@ -162,7 +162,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   void _rebuildRowsFromEntry() {
     final nodes = widget.entry.list.nodes;
     if (!identical(nodes, _hashedNodesList)) {
-      _identityCache = sourceNodeIdentities(nodes);
+      _identityCache = sourceDisableKeys(nodes);
       _hashedNodesList = nodes;
     }
     // §404 — цепочка разворачивается РЕКУРСИВНО: у Xray-`dialerProxy` релей
@@ -185,9 +185,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     _recomputeDisabled();
   }
 
-  /// Derived-set выключенных нод от `disabledHashes` подписки. Узел без
-  /// идентичности (группа §322, безымянный) отметки иметь не может —
-  /// состояние строки считается отсюда.
+  /// Derived-set выключенных нод от `disabledHashes` подписки. Ключи —
+  /// [sourceDisableKeys]: у группы §322 — сырой тег; безымянный узел отметки
+  /// иметь не может — состояние строки считается отсюда.
   void _recomputeDisabled() {
     final list = widget.entry.list;
     final next = Set<NodeSpec>.identity();
@@ -717,7 +717,10 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       if (!cacheOnly) {
         // §219 — index по ссылке (список мог сместиться от reorder).
         final idx = widget.controller.entries.indexOf(widget.entry);
-        if (idx >= 0) await widget.controller.updateAt(idx);
+        if (idx >= 0) {
+          final outcome = await widget.controller.updateAt(idx);
+          if (mounted) _showUpdateResult(outcome);
+        }
       } else {
         // §652 (г) — выключенная подписка на старте не разбиралась: узлы
         // догружаются из кэша здесь, пока идёт индикатор (вместо «No nodes
@@ -742,27 +745,11 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   }
 
   Future<void> _delete() async {
-    // Фича 033 — группы из ссылок, теряющие член.
-    final message = await withLinkGroupLoss(
-        getLocalText.s("Remove \"%s\"?", widget.entry.displayName),
-        linkGroupHitsSource(widget.entry.list));
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(deleteEntryTitle(widget.entry.list)), // §603
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    // Задача 790 — на одиночный сервер указывают правила или DNS: выбор цели
+    // замены, как у Направления и группы.
+    final target =
+        await confirmSourceDelete(context, widget.controller, widget.entry);
+    if (target == null || !mounted) return;
     // §219 — index по ссылке: список мог переупорядочиться (drag-reorder) пока
     // открыт экран → removeAt снёс бы не ту подписку.
     final idx = widget.controller.entries.indexOf(widget.entry);
@@ -770,7 +757,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       if (mounted) Navigator.pop(context);
       return;
     }
-    await widget.controller.removeAt(idx);
+    await widget.controller.removeAt(idx, to: target);
     if (mounted) Navigator.pop(context);
   }
 
@@ -1244,11 +1231,24 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   Future<void> _refreshNow() async {
     final idx = widget.controller.entries.indexOf(widget.entry);
     if (idx < 0) return;
-    await widget.controller.updateAt(idx);
+    final outcome = await widget.controller.updateAt(idx);
     if (!mounted) return;
     setState(() {});
-    // §734 — обновить файловую подписку без файла нечем: говорим, что делать.
-    if (widget.entry.fileNeedsRepick) showFileRepickSnack(context);
+    _showUpdateResult(outcome);
+  }
+
+  /// 801 — итог ручного Update. §734 — файловой подписке без файла обновить
+  /// нечем: вместо итога говорим, что делать.
+  void _showUpdateResult(SubscriptionUpdateOutcome outcome) {
+    if (widget.entry.fileNeedsRepick) {
+      showFileRepickSnack(context);
+      return;
+    }
+    showSubscriptionUpdateSnack(context,
+        single: true,
+        changed: outcome == SubscriptionUpdateOutcome.changed ? 1 : 0,
+        failed: outcome == SubscriptionUpdateOutcome.failed ? 1 : 0,
+        servers: widget.entry.nodeCount);
   }
 
   /// §393 A6 — префикс допечатан: переписать литеральные вхождения старого
@@ -1270,6 +1270,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       oldPrefix: oldPrefix,
       newPrefix: newPrefix,
       sub: widget.controller,
+      containerId: widget.entry.list.id,
     );
     if (!mounted || outcome.isEmpty) return;
     await _loadDirections(); // переписанные фильтры — в буфер экрана

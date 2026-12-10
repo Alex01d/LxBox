@@ -36,6 +36,9 @@ internal object BgCcMethods {
 
     private const val NO_CLIENT = "no command client"
 
+    /// Задача 792 — `inspectRuleSet` строго по одному.
+    private val inspectLock = Any()
+
     /// Запуски и остановки подписок: блокирующий gRPC, ответ Dart не ждёт.
     private val ioPool = Executors.newCachedThreadPool { r ->
         Thread(r, "lxbox-cc-io").apply { isDaemon = true }
@@ -62,7 +65,9 @@ internal object BgCcMethods {
     fun handle(ctx: Context, method: String, a: BgArgs): Any? {
         // §747 G — проба и работа с конфигом держат ядро «в деле»: процесс не
         // перезапускается ради его сброса посреди серии замеров или правок.
-        if (method.startsWith("probe") || method == "formatConfig" || method == "checkConfig") {
+        if (method.startsWith("probe") || method == "formatConfig" || method == "checkConfig" ||
+            method == "inspectRuleSet"
+        ) {
             BoxApplication.noteCoreUse()
         }
         return dispatch(ctx, method, a)
@@ -235,6 +240,7 @@ internal object BgCcMethods {
         // §209 — null = клиент недоступен (различаем от [] = правил нет).
         "ccGetRules" -> ensure()?.getRules()
         "ccGetGroups" -> ensure()?.getGroups()
+        "ccGetGroup" -> ensure()?.getGroup(a.str("tag"))
         "ccGetOutbounds" -> ensure()?.getOutbounds()
         "ccGetDnsGroups" -> ensure()?.getDnsGroups()
         "ccGetRunningConfig" -> ensure()?.getRunningConfig()
@@ -260,6 +266,14 @@ internal object BgCcMethods {
             val err = r["error"]
             if (err != null) throw BgError(err.toString(), r["message"]?.toString())
             r
+        }
+        // §263 (ядро SPEC 172, lx.45) — сброс DNS-кэша работающего ядра без
+        // reload. Нет клиента (туннель не `Started`) — `not_running`; отказ
+        // ядра — BgError с кодом, текст ядра окно не показывает.
+        "ccClearDnsCache" -> {
+            val r = ensure()?.clearDnsCache() ?: mapOf("error" to "not_running")
+            r["error"]?.let { throw BgError(it, r["message"]) }
+            true
         }
         "ccCloseConnection" -> ensure()?.closeConnection(a.str("id")) ?: false
         "ccCloseConnections" -> ensure()?.closeConnections() ?: false
@@ -307,6 +321,24 @@ internal object BgCcMethods {
         } catch (t: Throwable) {
             Log.d(TAG, "checkConfig rejected: ${t.message}")
             mapOf("ok" to false, "error" to (t.message ?: t.toString()))
+        }
+        // Задача 792 (ядро SPEC 174, lx.47) — сводка файла набора правил для
+        // окна просмотра: счётчики, обрезанные списки, вердикт. Один вызов за
+        // раз: большой набор даёт пик памяти уровня его загрузки (~47 МБ на
+        // 1,67 млн суффиксов), два параллельных — вдвое рядом с туннелем.
+        "inspectRuleSet" -> synchronized(inspectLock) {
+            try {
+                BoxApplication.ensureLibbox()
+                val json = Libbox.inspectRuleSet(a.str("path"), a.int("limit", 100))?.value
+                if (json == null) {
+                    mapOf("ok" to false, "error" to "empty answer")
+                } else {
+                    mapOf("ok" to true, "json" to json)
+                }
+            } catch (t: Throwable) {
+                Log.d(TAG, "inspectRuleSet failed: ${t.message}")
+                mapOf("ok" to false, "error" to (t.message ?: t.toString()))
+            }
         }
 
         else -> NOT_HANDLED

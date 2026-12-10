@@ -476,6 +476,9 @@
   "(optional)": {
     "value": "(необязательно)"
   },
+  "1 server": {
+    "value": "1 сервер"
+  },
   "1 server disabled": {
     "value": "Отключено серверов: 1"
   },
@@ -1181,9 +1184,6 @@
   "App Settings": {
     "value": "Настройки приложения"
   },
-  "App connections": {
-    "value": "Соединения приложений"
-  },
   "App info (OEM power settings)": {
     "value": "О приложении (настройки питания OEM)"
   },
@@ -1659,6 +1659,9 @@
   "By routing rule": {
     "value": "По правилам маршрутизации"
   },
+  "All rules": {
+    "value": "Все правила"
+  },
   "Cannot show prompt right now — try again.": {
     "value": "Сейчас не удаётся показать запрос — попробуйте ещё раз."
   },
@@ -1798,6 +1801,15 @@
   "Clear cached files": {
     "value": "Удалить кэшированные файлы"
   },
+  "Clear folder": {
+    "value": "Очистить папку"
+  },
+  "Clear folder…": {
+    "value": "Очистить папку…"
+  },
+  "Clear folder?": {
+    "value": "Очистить папку?"
+  },
   "Client presets": {
     "value": "Пресеты клиентов"
   },
@@ -1806,6 +1818,9 @@
   },
   "Clipboard is empty": {
     "value": "Буфер обмена пуст"
+  },
+  "Close search": {
+    "value": "Закрыть поиск"
   },
   "Close": {
     "value": "Закрыть"
@@ -1860,14 +1875,6 @@
   "Config copied": {
     "value": "Конфиг скопирован"
   },
-  "Config generated: %d nodes": {
-    "value": {
-      "one": "Конфиг собран: %d узел",
-      "few": "Конфиг собран: %d узла",
-      "many": "Конфиг собран: %d узлов",
-      "other": "Конфиг собран: %d узла"
-    }
-  },
   "Config invalid (%1$d issues): %2$s": {
     "value": {
       "one": "Конфиг некорректен (%1$d проблема): %2$s",
@@ -1887,6 +1894,9 @@
   },
   "Config loading error": {
     "value": "Ошибка загрузки конфига"
+  },
+  "Config locked (Debug API): started without rebuild": {
+    "value": "Конфиг заблокирован (Debug API): запущен без пересборки"
   },
   "Config locked. UI actions will not rebuild config.": {
     "value": "Конфиг заблокирован. Действия в UI не пересобирают конфиг."
@@ -2075,6 +2085,12 @@
   "Couldn't load new source — keeping current subscription": {
     "value": "Не удалось загрузить новый источник — текущая подписка сохранена"
   },
+  "Couldn't rebuild the config after the core rejected it": {
+    "value": "Не удалось пересобрать конфиг после отказа ядра"
+  },
+  "Couldn't rebuild the config after the core rejected it: %s": {
+    "value": "Не удалось пересобрать конфиг после отказа ядра: %s"
+  },
   "Couldn't stop the VPN — try again.": {
     "value": "Не удалось остановить VPN — попробуйте ещё раз."
   },
@@ -2146,9 +2162,6 @@
   },
   "DNS cache cleared": {
     "value": "Кэш DNS очищен"
-  },
-  "DNS cache cleared — reloading": {
-    "value": "Кэш DNS очищен — перезагрузка"
   },
   "DNS entries: %d": {
     "value": "DNS-записей: %d"
@@ -2284,6 +2297,20 @@
   },
   "Delete unreachable?": {
     "value": "Удалить недоступные?"
+  },
+  "Delete servers": {
+    "value": "Удалить серверы"
+  },
+  "Delete all %1$d servers from \"%2$s\"? The folder, its settings and auto nodes stay.": {
+    "value": {
+      "one": "Удалить %1$d сервер из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "few": "Удалить все %1$d сервера из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "many": "Удалить все %1$d серверов из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "other": "Удалить все %1$d сервера из «%2$s»? Папка, её настройки и авто-узлы останутся."
+    }
+  },
+  "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.": {
+    "value": "Удалить 1 сервер из «%s»? Папка, её настройки и авто-узлы останутся."
   },
   "Delete workspace “%s”?": {
     "value": "Удалить рабочее пространство «%s»?"
@@ -2672,9 +2699,6 @@
   "Extended": {
     "value": "Полностью"
   },
-  "Fail count reset, retrying…": {
-    "value": "Счётчик сбоев сброшен, повторяем…"
-  },
   "Failed": {
     "value": "Сбой",
     "special": {
@@ -2725,7 +2749,7 @@
     "value": "Куда идёт несовпавший трафик (route.final)"
   },
   "fastest node": {
-    "value": "fastest node"
+    "value": "самый быстрый узел"
   },
   "fetching subscriptions…": {
     "value": "загрузка подписок…"
@@ -2852,9 +2876,6 @@
   },
   "Fix body JSON first: %s": {
     "value": "Сначала исправьте JSON тела: %s"
-  },
-  "Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.": {
-    "value": "Сбросить выделения FakeIP и закэшированные DNS-ответы. Перезагружает VPN, если он работает."
   },
   "Folder \"%2$s\" contains %1$d servers.": {
     "value": {
@@ -3030,10 +3051,10 @@
     "value": "Скрывает подходящие узлы из маршрутизации. Они остаются видимыми, зачёркнутыми."
   },
   "hold until failure": {
-    "value": "hold until failure"
+    "value": "держать до отказа"
   },
   "priority failover": {
-    "value": "priority failover"
+    "value": "резерв по приоритету"
   },
   "Home-screen shortcut": {
     "value": "Ярлык на главном экране"
@@ -3261,9 +3282,6 @@
   "Invert": {
     "value": "Инвертировать"
   },
-  "It will be rebuilt clean on the next connect.": {
-    "value": "Чистый кэш будет создан при следующем подключении."
-  },
   "Its saved state will be removed. This cannot be undone.": {
     "value": "Его сохранённое состояние будет удалено. Отменить это нельзя."
   },
@@ -3382,7 +3400,7 @@
     "value": "Загрузить"
   },
   "load balance pool": {
-    "value": "load balance pool"
+    "value": "пул балансировки"
   },
   "Load from file": {
     "value": "Загрузить из файла"
@@ -3662,6 +3680,9 @@
   },
   "No file manager on this device. Paste from the clipboard or add by URL instead.": {
     "value": "На этом устройстве нет файлового менеджера. Вставьте из буфера обмена или добавьте по ссылке."
+  },
+  "No matches": {
+    "value": "Ничего не найдено"
   },
   "No matches for \"%s\"": {
     "value": "Нет совпадений для «%s»"
@@ -4047,9 +4068,6 @@
   },
   "Outbound JSON": {
     "value": "JSON исходящего канала"
-  },
-  "Outbound connections to servers": {
-    "value": "Исходящие соединения к серверам"
   },
   "Outbound events (emit)": {
     "value": "Исходящие события (emit)"
@@ -4732,6 +4750,9 @@
   "Scan QR code": {
     "value": "Сканировать QR-код"
   },
+  "Search": {
+    "value": "Поиск"
+  },
   "Search apps...": {
     "value": "Поиск приложений…"
   },
@@ -4923,6 +4944,9 @@
   "Show all (%d)": {
     "value": "Показать все (%d)"
   },
+  "Show all %d…": {
+    "value": "Показать все %d…"
+  },
   "Show filters": {
     "value": "Показать фильтры"
   },
@@ -5110,6 +5134,36 @@
   "Subscriptions are already updating. Try again later.": {
     "value": "Подписки уже обновляются. Попробуйте позже."
   },
+  "Subscription updated: %s": {
+    "value": "Подписка обновлена: %s"
+  },
+  "Subscriptions updated: %s": {
+    "value": "Подписки обновлены: %s"
+  },
+  "Subscriptions and rule sets updated: %s": {
+    "value": "Подписки и наборы правил обновлены: %s"
+  },
+  "Rule sets updated": {
+    "value": "Наборы правил обновлены"
+  },
+  "Subscriptions updated, VPN reloaded": {
+    "value": "Подписки обновлены, VPN перезапущен"
+  },
+  "Rule sets updated, VPN reloaded": {
+    "value": "Наборы правил обновлены, VPN перезапущен"
+  },
+  "Subscription is up to date": {
+    "value": "Подписка актуальна"
+  },
+  "Subscriptions are up to date": {
+    "value": "Подписки актуальны"
+  },
+  "Could not update the subscription": {
+    "value": "Не удалось обновить подписку"
+  },
+  "Could not update subscriptions": {
+    "value": "Не удалось обновить подписки"
+  },
   "Subscriptions: %d": {
     "value": "Подписок: %d"
   },
@@ -5254,9 +5308,6 @@
   "Testing… %d done": {
     "value": "Тестирование… готово %d"
   },
-  "The VPN will briefly reload to apply.": {
-    "value": "VPN ненадолго перезагрузится, чтобы применить."
-  },
   "The core crashed last session — tap to share the report": {
     "value": "В прошлой сессии упало ядро — нажмите, чтобы отправить отчёт"
   },
@@ -5334,9 +5385,6 @@
   "This chain has no positions to probe.": {
     "value": "В этой цепочке нет позиций для замера."
   },
-  "This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s": {
-    "value": "Кэш DNS будет удалён (выделения FakeIP и закэшированные ответы).\n\n%s"
-  },
   "This folder (%d)": {
     "value": "Эта папка (%d)"
   },
@@ -5406,8 +5454,8 @@
   "Tolerance (ms)": {
     "value": "Допуск (мс)"
   },
-  "Traffic by Rule": {
-    "value": "Трафик по правилам"
+  "Open now, by rule": {
+    "value": "Открытые сейчас, по правилам"
   },
   "Traffic by outbound": {
     "value": "Трафик по исходящим каналам"
@@ -5606,6 +5654,9 @@
       }
     }
   },
+  "View all %d…": {
+    "value": "Показать все %d…"
+  },
   "View details": {
     "value": "Подробности"
   },
@@ -5702,8 +5753,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "Конфиг WireGuard: сохраняется как есть. Тег хранится отдельно."
   },
-  "Works only if the rule-set contains domains — IP-only lists never match DNS queries.": {
-    "value": "Работает, только если rule-set содержит домены — списки из одних IP никогда не совпадают с DNS-запросами."
+  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
+    "value": "Работает только с rule-set, в которых есть домены. Rule-set из одних IP здесь не даёт VPN запуститься."
   },
   "Workspace name": {
     "value": "Имя рабочего пространства"
@@ -5978,7 +6029,7 @@
     "value": "превью сервера sing-box (только чтение)"
   },
   "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
-    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на tolerance."
+    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на значение «Допуск»."
   },
   "Selected server": {
     "value": "Выбранный сервер"
@@ -7095,6 +7146,9 @@
   "online": {
     "value": "в сети"
   },
+  "VPN not started: the config is from the previous app version and could not be rebuilt": {
+    "value": "VPN не запущен: конфиг собран прошлой версией приложения, пересобрать его не удалось"
+  },
   "VPN notification buttons": {
     "value": "Кнопки уведомления VPN"
   },
@@ -7482,11 +7536,11 @@
   "Some headers did not fit into 16 KiB and are not shown.": {
     "value": "Часть заголовков не уместилась в 16 КиБ и не показана."
   },
-  "Hits since %s": {
-    "value": "Срабатывания с %s"
+  "⚡ connections · since %s": {
+    "value": "⚡ соединения · с %s"
   },
-  "Hits while the VPN is on": {
-    "value": "Срабатывания, пока VPN включён"
+  "⚡ connections · while the VPN is on": {
+    "value": "⚡ соединения · пока VPN включён"
   },
   "Never matched (%s)": {
     "value": "Ни разу не сработали (%s)"
@@ -7680,12 +7734,6 @@
   "Add member": {
     "value": "Добавить члена"
   },
-  "All nodes of this folder": {
-    "value": "Все узлы этой папки"
-  },
-  "All nodes of this subscription": {
-    "value": "Все узлы этой подписки"
-  },
   "Auto group": {
     "value": "Авто-группа"
   },
@@ -7855,5 +7903,259 @@
   },
   "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
     "value": "Серверы, использовавшие их как detour: %d. Теперь они подключаются напрямую, без detour, пока вы не выберете другой."
+  },
+  "Drops cached answers of the running core, including those kept after restart.": {
+    "value": "Сбрасывает кэшированные ответы работающего ядра, в том числе сохранённые после перезапуска."
+  },
+  "Cached DNS answers are dropped, including those kept after restart. The connection stays up.": {
+    "value": "Кэшированные ответы DNS будут сброшены, в том числе сохранённые после перезапуска. Соединение не прерывается."
+  },
+  "DNS cache can be cleared only while the VPN is running.": {
+    "value": "Кэш DNS можно очистить только при включённом VPN."
+  },
+  "This core version cannot clear the DNS cache.": {
+    "value": "Эта версия ядра не умеет очищать кэш DNS."
+  },
+  "Servers (%s)": {
+    "value": "Серверы (%s)"
+  },
+  "Rule \"%1$s\" was left out: its target \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
+    "value": "Правило «%1$s» не вошло в конфиг: его цель «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
+  },
+  "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
+    "value": "DNS-сервер «%1$s» не вошёл в конфиг: его detour «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
+  },
+  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  },
+  "Nodes of this folder…": {
+    "value": "Узлы этой папки…"
+  },
+  "Nodes of this subscription…": {
+    "value": "Узлы этой подписки…"
+  },
+  "Nodes from %s": {
+    "value": "Узлы из %s"
+  },
+  "e.g. 🇳🇱|NL — empty = all nodes": {
+    "value": "напр. 🇳🇱|NL — пусто = все узлы"
+  },
+  "Invalid regex": {
+    "value": "Неверное регулярное выражение"
+  },
+  "matched: %1$s / %2$s nodes": {
+    "value": "совпало: %1$s из %2$s"
+  },
+  "excluded → matched: %1$s / %2$s nodes": {
+    "value": "исключение → осталось: %1$s из %2$s"
+  },
+  "Empty = all nodes. New matching nodes join on every rebuild.": {
+    "value": "Пусто — все узлы. Новые подходящие узлы входят при каждой пересборке."
+  },
+  "all nodes": {
+    "value": "все узлы"
+  },
+  "only %s": {
+    "value": "только %s"
+  },
+  "except %s": {
+    "value": "кроме %s"
+  },
+  "No nodes match now": {
+    "value": "Сейчас нет подходящих узлов"
+  },
+  "Invalid filter": {
+    "value": "Неверный фильтр"
+  },
+  "Auto group member filters updated to the new prefix: %s": {
+    "value": "Фильтры членов авто-групп переведены на новый префикс: %s"
+  },
+  "Check the member filters of auto groups: %s — the old prefix is part of a regex construct there and was left as is.": {
+    "value": "Проверьте фильтры членов авто-групп: %s — старый префикс там входит в конструкцию регулярного выражения и оставлен как есть."
+  },
+  "Members · %s": {
+    "value": "Члены · %s"
+  },
+  "no match → first option used": {
+    "value": "нет совпадений → берётся первый вариант"
+  },
+  "15m interval recommended for large pools": {
+    "value": "для больших пулов рекомендуется интервал 15m"
+  },
+  "none selected → no stickiness (pure rotation)": {
+    "value": "ничего не выбрано → без привязки (чистая ротация)"
+  },
+  "sessions stick to a server by the selected keys": {
+    "value": "сессии привязываются к серверу по выбранным ключам"
+  },
+  "1 rule": {
+    "value": "1 правило"
+  },
+  "Compound — some rules need several conditions at once (AND)": {
+    "value": "Составной — некоторым правилам нужно несколько условий сразу (И)"
+  },
+  "Flat list — any entry matches (OR)": {
+    "value": "Плоский список — совпадает любая запись (ИЛИ)"
+  },
+  "Rule %d: %s": {
+    "value": "Правило %d: %s"
+  },
+  "inverted": {
+    "value": "инвертировано"
+  },
+  "logical AND": {
+    "value": "логическое И"
+  },
+  "compound rule inside logical OR": {
+    "value": "составное правило внутри логического ИЛИ"
+  },
+  "destination address": {
+    "value": "адрес назначения"
+  },
+  "source address": {
+    "value": "адрес источника"
+  },
+  "destination port": {
+    "value": "порт назначения"
+  },
+  "source port": {
+    "value": "порт источника"
+  },
+  "Download the rule sets first": {
+    "value": "Сначала скачайте наборы правил"
+  },
+  "Not downloaded": {
+    "value": "Не скачан"
+  },
+  "Cannot read the rule set": {
+    "value": "Не удалось прочитать набор правил"
+  },
+  "Reading the rule set…": {
+    "value": "Чтение набора правил…"
+  },
+  "source JSON v%d": {
+    "value": "исходный JSON v%d"
+  },
+  "format v%d": {
+    "value": "формат v%d"
+  },
+  "View rule set": {
+    "value": "Просмотр набора правил"
+  },
+  "Rule-set files of this preset. Tap the eye to see what is inside.": {
+    "value": "Файлы наборов этого пресета. Нажмите на глаз, чтобы посмотреть содержимое."
+  },
+  "%d rules": {
+    "value": {
+      "one": "%d правило",
+      "few": "%d правила",
+      "many": "%d правил",
+      "other": "%d правила"
+    }
+  },
+  "%d AdGuard rules": {
+    "value": {
+      "one": "%d правило AdGuard",
+      "few": "%d правила AdGuard",
+      "many": "%d правил AdGuard",
+      "other": "%d правила AdGuard"
+    }
+  },
+  "and %d more rules": {
+    "value": {
+      "one": "и ещё %d правило",
+      "few": "и ещё %d правила",
+      "many": "и ещё %d правил",
+      "other": "и ещё %d правила"
+    }
+  },
+  "1 domain": {
+    "value": "1 домен"
+  },
+  "1 suffix": {
+    "value": "1 суффикс"
+  },
+  "1 keyword": {
+    "value": "1 ключевое слово"
+  },
+  "1 cidr": {
+    "value": "1 CIDR"
+  },
+  "1 port": {
+    "value": "1 порт"
+  },
+  "1 group member could not be imported and was left out.": {
+    "value": "Не удалось импортировать 1 участника группы — он не вошёл в состав."
+  },
+  "1 node with warnings (XHTTP fallback etc.)": {
+    "value": "1 узел с предупреждениями (XHTTP-фоллбэк и др.)"
+  },
+  "1 app": {
+    "value": "1 приложение"
+  },
+  "1 AdGuard rule": {
+    "value": "1 правило AdGuard"
+  },
+  "and 1 more rule": {
+    "value": "и ещё 1 правило"
+  },
+  "Last check": {
+    "value": "Последняя проверка"
+  },
+  "Next check": {
+    "value": "Следующая проверка"
+  },
+  "%d s ago": {
+    "value": {
+      "one": "%d с назад",
+      "few": "%d с назад",
+      "many": "%d с назад",
+      "other": "%d с назад"
+    }
+  },
+  "in %d s": {
+    "value": {
+      "one": "через %d с",
+      "few": "через %d с",
+      "many": "через %d с",
+      "other": "через %d с"
+    }
+  },
+  "in %d min": {
+    "value": {
+      "one": "через %d мин",
+      "few": "через %d мин",
+      "many": "через %d мин",
+      "other": "через %d мин"
+    }
+  },
+  "Checking… · forced": {
+    "value": "Проверка… · принудительная"
+  },
+  "Checking… · urgent switch": {
+    "value": "Проверка… · срочное переключение"
+  },
+  "Paused, group idle": {
+    "value": "Пауза: группа без трафика"
+  },
+  "1 penalty": {
+    "value": "1 штраф"
+  },
+  "%d penalties": {
+    "value": {
+      "one": "%d штраф",
+      "few": "%d штрафа",
+      "many": "%d штрафов",
+      "other": "%d штрафа"
+    }
+  },
+  "Default traffic": {
+    "value": "Трафик по умолчанию"
+  },
+  "1 connection": {
+    "value": "1 соединение"
+  },
+  "Connections": {
+    "value": "Соединения"
   }
 }

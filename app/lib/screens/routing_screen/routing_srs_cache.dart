@@ -133,7 +133,18 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
       ..addAll(scan.cached);
     // Fire-and-forget: удалить orphan'ов (файлы без соответствующего правила).
     // Не критично по времени, не влияет на UI — unawaited'им.
-    unawaited(RuleSetDownloader.pruneOrphans(scan.activeDiskIds));
+    // Задача 792 — список экрана мог устареть (правило добавлено Debug API
+    // после открытия экрана, его файл только что скачан): сирота — файл,
+    // на который не ссылаются ни правила экрана, ни свежий список из
+    // хранилища, прочитанный прямо перед удалением.
+    final screenIds = scan.activeDiskIds;
+    unawaited(() async {
+      final stored = await SettingsStorage.getCustomRules();
+      final storedScan = await RoutingHelpers.scanSrsCache(stored,
+          presetFor: _presetFor, globalVars: _userVars);
+      await RuleSetDownloader.pruneOrphans(
+          {...screenIds, ...storedScan.activeDiskIds});
+    }());
   }
 
   /// §264 — совпадают ли два списка правил по порядку и составу (по `id`).
@@ -171,6 +182,12 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
       _markDirty();
     });
   }
+
+  /// 801 — скачанный набор меняет только файл кэша, не настройки: конфиг
+  /// пересоберётся (возврат на главную, Start), но плашки «Settings
+  /// changed» нет — как при обновлении подписки.
+  void _markRuleSetUpdated() => unawaited(SettingsStorage.asSourceContentUpdate(
+      () async => SettingsStorage.markConfigDirty()));
 
   Future<void> _downloadSrs(CustomRule rule) async {
     if (rule is CustomRuleTree && rule.allRefs.isNotEmpty) {
@@ -210,9 +227,12 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         content: Text(path != null
             ? getLocalText.s("Downloaded \"%s\"", rule.name)
             : getLocalText.s("Failed to download \"%s\" — check URL/network", rule.name)),
+        // 801 (часть 2) — ручное обновление: 5 с с крестиком.
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
-    if (path != null) _markDirty();
+    if (path != null) _markRuleSetUpdated();
   }
 
   /// Скачивает все remote rule_set'ы пресета в локальный кэш
@@ -250,8 +270,11 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         content: Text(failed == 0
             ? getLocalText.plural("Downloaded \"%2\$s\" (%1\$d rule-sets)", ok, rule.name)
             : getLocalText.s("Partial: %1\$d ok, %2\$d failed for \"%3\$s\"", ok, failed, rule.name)),
+        // 801 (часть 2) — ручное обновление: 5 с с крестиком.
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
-    if (ok > 0) _markDirty();
+    if (ok > 0) _markRuleSetUpdated();
   }
 }

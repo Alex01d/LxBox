@@ -10,6 +10,7 @@ class _CcMethods {
 
   static const ccCancelOpenConnectChallenge = 'ccCancelOpenConnectChallenge';
   static const ccCancelPing = 'ccCancelPing';
+  static const ccClearDnsCache = 'ccClearDnsCache';
   static const ccCloseConnection = 'ccCloseConnection';
   static const ccCloseConnections = 'ccCloseConnections';
   static const ccConnectProfiler = 'ccConnectProfiler';
@@ -18,6 +19,7 @@ class _CcMethods {
   static const ccDisconnectScreen = 'ccDisconnectScreen';
   static const ccGetDnsGroups = 'ccGetDnsGroups';
   static const ccGetGroups = 'ccGetGroups';
+  static const ccGetGroup = 'ccGetGroup';
   static const ccGetOpenConnectStatus = 'ccGetOpenConnectStatus';
   static const ccGetOutbounds = 'ccGetOutbounds';
   static const ccGetImpairStatus = 'ccGetImpairStatus';

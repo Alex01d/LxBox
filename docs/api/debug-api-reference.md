@@ -108,7 +108,7 @@ auth), а не факт, что за границей всё открыто.
 |---|---|
 | `GET /ping` | `{pong,server,uptime_seconds}` — **без auth** |
 | `GET /help` | `?format=text\|json` — самодокументируемая карта всей поверхности API. **Без auth** (второй no-auth endpoint). `json` — для auto-tooling, `text` (default) — human-readable cheatsheet. |
-| `GET /state` | full HomeState: tunnel/busy/config_length/**running_config_length** (null = снапшота ядра нет; вместе с `config_length` показывает расхождение running↔saved)/active_in_group/selected_group/last_delay/ping_busy/traffic/… `last_start_error` + `last_start_error_at` (ISO-8601 / null): last VPN start/stop failure reason; cleared only by a successful start; in-memory (empty after process restart). В отличие от `last_error` не затирается UI-consume (`clearError`) — живёт до следующего успешного старта. |
+| `GET /state` | full HomeState: tunnel/busy/config_length/**running_config_length** (null = снапшота ядра нет; вместе с `config_length` показывает расхождение running↔saved)/active_in_group/selected_group/last_delay/ping_busy/traffic/… `last_start_error` + `last_start_error_at` (ISO-8601 / null): last VPN start/stop failure reason; after a core-reject guard run — the error the run ended with (a `checkConfig` rejection, "Couldn't rebuild the config after the core rejected it", the last core rejection on Stop at the round limit), not the first start's; cleared only by a successful start; in-memory (empty after process restart). В отличие от `last_error` не затирается UI-consume (`clearError`) — живёт до следующего успешного старта. |
 | `GET /state` (поле `group_selected`) | `тег группы → выбранный узел` для **каждой** selector/urltest-группы (Направления и их `-auto`-двойники) из дерева групп ядра; `active_in_group` — то же, но только для `selected_group`. Пустой объект — туннель down или дерево групп ещё не пришло; группа без выбора не попадает. |
 | `GET /state` (поле `tailscale`) | узлы Tailscale: `тег → {backend_state, devices}` (состояние узла из `SubscribeTailscaleStatus` и число устройств сети). Имён устройств, адресов, имени сети, владельцев и ссылки входа нет (раздел 9 спеки 581). Пусто — VPN выключен или подписка не поднята (нет узла NETWORKS и не открыта вкладка Network). |
 | `GET /state` (поле `endpoint_states`) | карта `тег → состояние` WG/AWG-endpoint'ов: `never_built` / `building` / `up` / `asleep` / `torn_down` / `down`. Снимается unary-pull'ом `GetOutbounds` на heartbeat-тике (5 с) — единственный путь, где ядро эти поля заполняет (поток `SubscribeOutbounds` и дерево групп их не несут). Пусто = туннель down, ядро не отдало, либо endpoint'ов в конфиге нет. |
@@ -448,7 +448,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags}` (одна запись) или `{ids, count, tags}`; `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
 | `/subs/{id}` | PATCH | subset: name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
-| `/subs/{id}` | DELETE | — |
+| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed {target, tags}` в ответе |
 | `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
 
@@ -979,8 +979,8 @@ tag: <сырой тег, до префикса>}`; одиночный серве
 финальные теги; не разрешившаяся позиция роняет цепочку целиком.
 
 Ответ `GET /chains`, `GET /chains/{tag}` и мутаций: `tag`, `enabled` +
-канон `source_chain.schema.json` (`idle_timeout`, `strip_evasion`, `strip`,
-`rewrite`, `hops` ссылками). Поля `order` нет: место цепочки — её индекс в
+канон `source_chain.schema.json` (`rewrite`, `hops` ссылками). Поля `idle_timeout`,
+`strip_evasion`, `strip` сняты с 2.26.0: в теле не читаются, в ответе их нет. Поля `order` нет: место цепочки — её индекс в
 списке. Поля `label` нет: имя цепочки — её тег; `label` в теле
 POST/PATCH не читается, как любое неизвестное поле.
 
@@ -989,8 +989,8 @@ POST/PATCH не читается, как любое неизвестное по�
 | `/chains` | GET | — |
 | `/chains/{tag}` | GET | 404, если тега нет |
 | `/chains` | POST | опц. `{"tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `chain-N`, 201 |
-| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,idle_timeout,strip_evasion,strip,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
-| `/chains/{tag}` | DELETE | — |
+| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
+| `/chains/{tag}` | DELETE | `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на цепочке: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed.target` в ответе |
 | `/chains/{tag}/probe` | GET | `?url=&timeout_ms=` — послойная проба |
 
 Тег цепочки проверяется против **и** цепочек, **и** Направлений (два
@@ -1059,16 +1059,13 @@ curl -s -H "$HDR" "$BASE/chains/chain-1/probe" | jq '.layers'
   за ним, помечается `not_reached`** — «где рвётся маршрут» видно сразу.
 
 **Quirks:**
-- `tag` immutable → передан в PATCH → 400.
-- `strip_evasion` — **тристейт**: поле опущено = оставить как есть, `null` =
-  дефолт ядра, bool = явное значение.
-- `strip` **заменяет** карту целиком; ключи только
-  `tls.fragment` | `multiplex.padding` | `xhttp.padding` | `tls.utls`.
+- `tag` в PATCH переименовывает цепочку; ссылки на старый тег переписываются.
 - `rewrite` — merge-patch по RFC 7396, по одному на тип outbound'а, хранится
   дословно.
-- **DELETE не чистит чужие позиции**: позиции других цепочек, указывающие на
-  удалённый тег, остаются, и такая цепочка деградирует целиком
-  (`chain_hop_missing`); ответ перечисляет их в `"dangling_refs"`.
+- **DELETE снимает позиции с этим тегом из других цепочек**, сами цепочки
+  остаются: цепочка ниже двух позиций перестаёт собираться, цепочка из трёх и
+  более позиций собирается укороченной. Ответ: `healed.chain_positions` — сколько
+  позиций снято, `chains_touched` — какие цепочки задеты.
 - Удаление узла или источника (`DELETE /subs/{id}`, `DELETE
   /folders/{id}/members/{idx}`) снимает позиции-ссылки на его узлы из всех
   цепочек; переименование узла правкой тела и перенос переписывают их.
@@ -1221,7 +1218,7 @@ curl -X DELETE -H "$HDR" "$BASE/folders/$FID?keep_servers=true&rebuild=true"
 | `round_limit` | после этого числа кругов автомат спрашивает человека |
 | `disabled` | узлы, выключенные **этим прогоном**, в порядке отказов ядра |
 | `outcome` | `null` до конца прогона, затем `started_clean` \| `started_with_disabled` \| `failed` \| `stopped_by_user` |
-| `error` | текст ошибки прогона; пусто у успеха |
+| `error` | текст ошибки прогона; пусто у успеха и у `failed`, когда пересобрать конфиг не удалось; у `stopped_by_user` — последний отказ ядра, если прогон остановлен ответом Stop на пределе кругов, пусто при отмене |
 
 **Прогон vs хранение.** `/core_reject` живёт в памяти — после перезапуска
 процесса он пуст. Стоящие вердикты лежат рядом с узлами и перезапуск
@@ -1341,6 +1338,26 @@ ok, stages: [{stage: DNS|TCP|TLS|HTTP|Response, ms, error?}]}`. Та же зап
 ```bash
 curl -X POST -H "$HDR" -d '{"forceNew":true}' "$BASE/warp"   # → registration: {...}
 curl -H "$HDR" "$BASE/warp/last-attempt"
+```
+
+### Быстрый старт — `/warp/quick`
+
+То же, что вкладка `Auto` мастера Get WARP: регистрации (сначала кеш), по 10 кандидатов на
+транспорт (AmneziaWG и MASQUE) проверяются по очереди, ответившие узлы ложатся в новую папку
+`WARP` (` 2`, ` 3`…, если имя занято). VPN не запускает. Синхронный: отвечает итогом, лимит
+запроса 180 с.
+
+| Endpoint | Метод | Body |
+|---|---|---|
+| `/warp/quick` | POST | все поля опциональны: `retry` (`awg` \| `masque` — повторить один транспорт и добавить в папку прошлого запуска), `url` (URL проверки), `timeout_ms` (на кандидата, > 0) |
+
+Ответ: `ok`, `steps[]` (`id`, `label`, `state`, `from_cache?`, `bypassed?`, `error?`,
+`diagnosis?`, `attempt?`), `transports[]`, `outcome`, `folder?`. При включённом VPN — `409`,
+`outcome` = `vpn_running`, ничего не добавлено.
+
+```bash
+curl -X POST -H "$HDR" -d '{}' "$BASE/warp/quick"
+curl -X POST -H "$HDR" -d '{"retry":"masque"}' "$BASE/warp/quick"
 ```
 
 ---
@@ -1859,8 +1876,7 @@ Taildrop узлов Tailscale без тапов по экрану. Маршру�
 | `/taildrop/inbox/save` | POST | `{tag, index}` или `{tag, name}` — как Save (Downloads, Android 10+); имя записи в Downloads — с `reveal` |
 | `/taildrop/inbox/delete` | POST | `{tag, index}` или `{tag, name}` — как Delete |
 | `/taildrop/inbox/cancel` | POST | `{tag, index}` — индекс в `receiving`, как Cancel приёма |
-| `/taildrop/settings` | PUT | `{tag, autosave?, allow?}`; `?rebuild=true` |
-| `/taildrop/permissions` | PUT | `{tag, peer, kind, enabled}` — вид из `kinds` реестра `service_files.json` |
+| `/taildrop/settings` | PUT | `{tag, autosave?, commands?, allow?}` — хотя бы одно поле; `commands` — приём служебных файлов; `?rebuild=true` |
 | `/taildrop/service-files` | GET | счётчики разбора служебных файлов с начала процесса |
 
 ```bash

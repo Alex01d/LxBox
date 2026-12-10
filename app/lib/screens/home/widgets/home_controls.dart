@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/home_state.dart';
+import '../../../services/source_update_notice.dart';
 import '../../../services/core_reject/core_reject_state.dart';
 import '../../../services/crash_banner_state.dart';
 import '../../../services/chains/chain_trouble_state.dart';
@@ -174,18 +175,25 @@ class HomeControls extends StatelessWidget {
       // CoreRejectState, как краш-плашка из CrashBannerState: это
       // итог прогона страховки, а не поле HomeState.
       animation: Listenable.merge(
-          [CrashBannerState.I, CoreRejectState.I, ChainTroubleState.I]),
+          [
+        CrashBannerState.I,
+        CoreRejectState.I,
+        ChainTroubleState.I,
+        SourceUpdateNotice.I,
+      ]),
       builder: (context, _) => BannerStack(
         banners: activeBanners(
           state,
-          configDirty: subController.configDirty,
+          configDirty: subController.configDirtyVisible,
           busy: subController.busy,
           crashPending: CrashBannerState.I.pending != null,
           coreRejected: CoreRejectState.I.bannerVisible
               ? CoreRejectState.I.bannerNodes
               : const [],
           chainTroubles: ChainTroubleState.I.visible,
+          sourceUpdate: SourceUpdateNotice.I,
           actions: BannerActions(
+            onDismissSourceUpdate: SourceUpdateNotice.I.clear,
             onRebuild: () => unawaited(onRebuildAndClearDirty()),
             // Не гасим restart на тап — если юзер отменит Stop-диалог,
             // banner остаётся; гаснет реальным tunnel up↔down.
@@ -374,9 +382,15 @@ class HomeControls extends StatelessWidget {
   Widget _buildReloadButton(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dirty = subController.configDirty || needsRestart;
+    // 801 — подсветка идёт за видимыми плашками: тихое изменение от подписки
+    // кнопку не красит. Действие тапа — за настоящими флагами (`dirty`).
+    final highlight = subController.configDirtyVisible ||
+        (state.tunnelUp &&
+            state.configChangedNeedRestart &&
+            !state.restartQuiet);
     final enabled = !state.busy && !subController.busy;
-    final fg = dirty ? cs.onPrimaryContainer : null;
-    final bg = dirty ? cs.primaryContainer : Colors.transparent;
+    final fg = highlight ? cs.onPrimaryContainer : null;
+    final bg = highlight ? cs.primaryContainer : Colors.transparent;
     // Без Tooltip: на mobile он сам хватает long-press (его default trigger)
     // и наш `onLongPress` на InkWell никогда не срабатывает. Label доступен
     // через Semantics для accessibility.
