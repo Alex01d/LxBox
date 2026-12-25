@@ -905,6 +905,26 @@ class BoxVpnClient {
   /// `Libbox.version()`. Возвращает строку вида `"1.13.11"`. Используется в
   /// About screen чтобы юзер видел какое именно core встроено.
   /// Empty string на ошибку/timeout — caller рендерит fallback.
+  Future<Map<String, bool>?> getCoreCapabilities() async {
+    try {
+      final result = await _invoke<Map<dynamic, dynamic>>(
+        _Methods.getCoreCapabilities,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: null,
+      );
+      if (result == null) return null;
+      return {
+        for (final entry in result.entries)
+          if (entry.key is String && entry.value is bool)
+            entry.key as String: entry.value as bool,
+      };
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   Future<String> getCoreVersion() async {
     final v = await _invoke<String>(
       _Methods.getCoreVersion,

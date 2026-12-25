@@ -1,0 +1,93 @@
+name: Android AWG engineering
+
+on:
+  push:
+    branches: [codex/tailscale-awg-android-ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-awg-engineering
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Alex01d/sing-box-lx
+          ref: b505c8ded1108d44d8466b9517dd864b706ad2da
+          path: awg-core
+          persist-credentials: false
+
+      - name: Read toolchain pins
+        id: pins
+        run: |
+          echo "go=$(sed 's/^go//' awg-core/go.version)" >> "$GITHUB_OUTPUT"
+          echo "flutter=$(tr -d '[:space:]' < app/android/flutter.version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache-dependency-path: awg-core/go.sum
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "ndk;28.2.13676358"
+
+      - name: Build ARM64 libbox with AWG
+        working-directory: awg-core
+        env:
+          GOWORK: off
+        run: |
+          git submodule update --init -- submodules
+          make -f Makefile.lx lx-kotlinc
+          export KOTLIN_HOME="$PWD/build/kotlin/kotlinc"
+          export PATH="$KOTLIN_HOME/bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          make -f Makefile.lx lx-libbox LX_FFI_PLATFORM=android-main \
+            LX_FFI_FLAGS='--target android/arm64' \
+            LX_FFI_TAGS_ADD='with_xhttp with_awg with_lx_command with_lx_chain with_lx_idle_suspend with_trusttunnel with_lx_impair with_tailscale_awg' \
+            LX_VERSION=1.15.0-lx.1-awg.b505c8ded
+          install -D build/ffi/libbox.aar ../app/android/app/libs/libbox.aar
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.pins.outputs.flutter }}
+          cache: true
+
+      - name: Build debug APK
+        working-directory: app
+        env:
+          LXBOX_ABI_FILTER: arm64-v8a
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --no-pub --target-platform android-arm64
+          mkdir -p ../engineering
+          cp build/app/outputs/flutter-apk/app-debug.apk ../engineering/LxBox-awg-arm64-debug.apk
+          (
+            cd ../engineering
+            sha256sum LxBox-awg-arm64-debug.apk > SHA256SUMS
+            printf 'LxBox %s\nCore %s\n' "$GITHUB_SHA" "$(git -C ../awg-core rev-parse HEAD)" > revisions.txt
+          )
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lxbox-awg-arm64-debug
+          path: engineering/
+          if-no-files-found: error
+          retention-days: 7
