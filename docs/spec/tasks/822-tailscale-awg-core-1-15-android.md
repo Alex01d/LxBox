@@ -13,7 +13,7 @@ The Android AWG feature branch was written for 1.14. Current Android releases an
 
 - Use current `develop` as the application base and the desktop launcher's 1.2.0 contract for AWG profiles, capability refusal, split data dialers, protected routes/DNS and versioned backups.
 - Keep one VPN service and stable per-node Tailscale identity. Keep dedicated WireGuard-data and DERP dialers independent from the control link. Preserve profile and carrier options through imports, edits, export and config generation.
-- Reject an unsupported AWG profile before config pruning or application, including during reload. Keep configured/applied mode distinct from peer reachability in the 1.15 bridge. Maintain compatibility with the app's committed official AAR pin. Use the verified custom AAR only for an engineering build.
+- Reject an unsupported AWG profile before config pruning or application, including during reload. Keep configured/applied mode distinct from peer reachability in the 1.15 bridge. Use the published rc.12 AAR for ordinary builds on this feature branch. Adopt the rc.12 trial branch's Taildrop adapter because the rc.12 AAR uses a pull API for sending files. Use the AWG-enabled AAR pinned to `b505c8ded` for the engineering APK.
 
 ## Verification
 

@@ -91,3 +91,12 @@ jobs:
           path: engineering/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Check Taildrop and network identity adapters
+        working-directory: app/android
+        env:
+          LXBOX_ABI_FILTER: arm64-v8a
+        run: |
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            --tests com.leadaxe.lxbox.vpn.TaildropTransferTest \
+            --tests com.leadaxe.lxbox.vpn.NetworkIdentityTrackerTest

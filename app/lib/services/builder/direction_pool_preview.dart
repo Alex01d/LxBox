@@ -45,7 +45,9 @@ Future<BuildSettings> readStoredBuildSettings({
       // Кэшируется на сессию — версия ядра вкомпилирована в APK и не меняется
       // (см. [CoreVersionCache]).
       coreVersion: await CoreVersionCache.ensure(BoxVpnClient().getCoreVersion),
-      coreBuildTags: await CoreTransportCapability.ensureTags(BoxVpnClient().getCoreCapabilities),
+      coreBuildTags: await CoreTransportCapability.ensureTags(
+        BoxVpnClient().getCoreCapabilities,
+      ),
       tunApps: await SettingsStorage.getTunApps(),
       vpnMode: await SettingsStorage.getVpnMode(),
       tailscaleStateRoot: tailscaleStateRoot,

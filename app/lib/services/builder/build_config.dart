@@ -908,9 +908,11 @@ Future<BuildResult?> _buildConfig({
     template,
   );
   final tailscaleProtection = validateTailscaleProtection(
-    customRules, template.selectableRules, presetNodes, globalVars: vars,
+    customRules,
+    template.selectableRules,
+    presetNodes,
+    globalVars: vars,
   );
-
 
   // Pre-resolve srs local paths (sing-box получает file:// — rule set
   // `{type: local, path: …}`). Удалённо ничего не качается.
@@ -1588,7 +1590,11 @@ Future<BuildResult?> _buildConfig({
   // совпадений, тип цели, дубль тега) — fatal-issue: конфиг не собирается.
   final mixed = applyMixins(config, settings.mixins);
   final built = mixed.config;
-  assertRawCoreBuildSupported(built, coreVersion: settings.coreVersion, coreBuildTags: settings.coreBuildTags);
+  assertRawCoreBuildSupported(
+    built,
+    coreVersion: settings.coreVersion,
+    coreBuildTags: settings.coreBuildTags,
+  );
   enforceTailscaleProtection(built, tailscaleProtection);
   // 692 — после миксинов: они могли дописать правило, с которым ядро без
   // сверки адресов не запустится.

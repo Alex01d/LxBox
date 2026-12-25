@@ -261,6 +261,25 @@ void main() {
     expect(decodeLxBackup(jsonEncode(guard)).requires!.minContract, '1.2.0');
   });
 
+  test('split data dialers require a confirmed core and keep independent paths', () {
+    final body = _body(awg: false)
+      ..['wireguard_dialer'] = {'detour': 'peer-proxy'}
+      ..['derp_dialer'] = {'detour': 'relay-proxy'};
+    for (final version in ['', 'unknown', '1.15.0-lx.1-rc.11']) {
+      expect(
+        nodeCoreBuildFailure('tailscale', body, CoreInfo(version: version))?.code,
+        'tailscale_data_dialer_core_unsupported',
+      );
+    }
+    final endpoint = Endpoint(body);
+    expect(
+      applyRegistryGate([endpoint], coreVersion: '1.15.0-lx.1-rc.12').dropped,
+      isEmpty,
+    );
+    expect(endpoint.map['wireguard_dialer'], {'detour': 'peer-proxy'});
+    expect(endpoint.map['derp_dialer'], {'detour': 'relay-proxy'});
+  });
+
   test('split data dialers require the atomic backup format', () async {
     final body = _body(awg: false)
       ..['wireguard_dialer'] = {'detour': 'peer-proxy'}

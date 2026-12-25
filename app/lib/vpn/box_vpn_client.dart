@@ -901,10 +901,7 @@ class BoxVpnClient {
   // Diagnostics / introspection
   // ---------------------------------------------------------------------------
 
-  /// Версия sing-box core (libbox) — статический Go-side метод
-  /// `Libbox.version()`. Возвращает строку вида `"1.13.11"`. Используется в
-  /// About screen чтобы юзер видел какое именно core встроено.
-  /// Empty string на ошибку/timeout — caller рендерит fallback.
+  /// Optional capabilities reported by a local check of the bundled core.
   Future<Map<String, bool>?> getCoreCapabilities() async {
     try {
       final result = await _invoke<Map<dynamic, dynamic>>(
@@ -925,6 +922,10 @@ class BoxVpnClient {
     }
   }
 
+  /// Версия sing-box core (libbox) — статический Go-side метод
+  /// `Libbox.version()`. Возвращает строку вида `"1.13.11"`. Используется в
+  /// About screen чтобы юзер видел какое именно core встроено.
+  /// Empty string на ошибку/timeout — caller рендерит fallback.
   Future<String> getCoreVersion() async {
     final v = await _invoke<String>(
       _Methods.getCoreVersion,
