@@ -11,6 +11,10 @@ concurrency:
   group: android-awg-engineering
   cancel-in-progress: true
 
+env:
+  APP_SOURCE_REVISION: b2237015abbe1bfa02fbd18c9c9f38765c31c9ea
+  CORE_REVISION: 8d37d7d1a10bcf92b6d2b1702453121a98e59a50
+
 jobs:
   debug:
     runs-on: ubuntu-latest
@@ -23,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Alex01d/sing-box-lx
-          ref: b505c8ded1108d44d8466b9517dd864b706ad2da
+          ref: ${{ env.CORE_REVISION }}
           path: awg-core
           persist-credentials: false
 
@@ -53,6 +57,7 @@ jobs:
         env:
           GOWORK: off
         run: |
+          test "$(git rev-parse HEAD)" = "$CORE_REVISION"
           git submodule update --init -- submodules
           make -f Makefile.lx lx-kotlinc
           export KOTLIN_HOME="$PWD/build/kotlin/kotlinc"
@@ -61,7 +66,7 @@ jobs:
           make -f Makefile.lx lx-libbox LX_FFI_PLATFORM=android-main \
             LX_FFI_FLAGS='--target android/arm64' \
             LX_FFI_TAGS_ADD='with_xhttp with_awg with_lx_command with_lx_chain with_lx_idle_suspend with_trusttunnel with_lx_impair with_tailscale_awg' \
-            LX_VERSION=1.15.0-lx.1-awg.b505c8ded
+            LX_VERSION=1.15.0-lx.1-rc.13-awg.8d37d7d1
           install -D build/ffi/libbox.aar ../app/android/app/libs/libbox.aar
 
       - uses: subosito/flutter-action@v2
@@ -70,7 +75,7 @@ jobs:
           flutter-version: ${{ steps.pins.outputs.flutter }}
           cache: true
 
-      - name: Build debug APK
+      - name: Build primary ARM64 debug APK
         working-directory: app
         env:
           LXBOX_ABI_FILTER: arm64-v8a
@@ -78,16 +83,17 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter build apk --debug --no-pub --target-platform android-arm64
           mkdir -p ../engineering
-          cp build/app/outputs/flutter-apk/app-debug.apk ../engineering/LxBox-awg-arm64-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk ../engineering/LxBox-awg-rc13-arm64-debug.apk
           (
             cd ../engineering
-            sha256sum LxBox-awg-arm64-debug.apk > SHA256SUMS
-            printf 'LxBox %s\nCore %s\n' "$GITHUB_SHA" "$(git -C ../awg-core rev-parse HEAD)" > revisions.txt
+            sha256sum LxBox-awg-rc13-arm64-debug.apk > SHA256SUMS
+            printf 'LxBox %s\nCore %s\nCI %s\nPackage %s\n' \
+              "$APP_SOURCE_REVISION" "$CORE_REVISION" "$GITHUB_SHA" com.leadaxe.lxbox > revisions.txt
           )
 
       - uses: actions/upload-artifact@v7
         with:
-          name: lxbox-awg-arm64-debug
+          name: lxbox-awg-rc13-arm64-debug
           path: engineering/
           if-no-files-found: error
           retention-days: 7
@@ -100,3 +106,53 @@ jobs:
           ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
             --tests com.leadaxe.lxbox.vpn.TaildropTransferTest \
             --tests com.leadaxe.lxbox.vpn.NetworkIdentityTrackerTest
+
+      - name: Build side-by-side ARM64 debug APK
+        working-directory: app
+        env:
+          LXBOX_ABI_FILTER: arm64-v8a
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          changes = {
+              "android/app/build.gradle.kts": [
+                  ('applicationId = "com.leadaxe.lxbox"', 'applicationId = "com.leadaxe.lxbox.awgrc13"'),
+              ],
+              "android/app/src/main/AndroidManifest.xml": [
+                  ('android:taskAffinity="com.leadaxe.lxbox.taildrop.clip"', 'android:taskAffinity="${applicationId}.taildrop.clip"'),
+              ],
+              "android/app/src/main/res/values/strings.xml": [
+                  ('<string name="app_name" translatable="false">L×Box</string>',
+                   '<string name="app_name" translatable="false">L×Box AWG rc.13</string>'),
+              ],
+              "lib/vpn/platform_channels.dart": [
+                  ("static const packageName = 'com.leadaxe.lxbox';", "static const packageName = 'com.leadaxe.lxbox.awgrc13';"),
+                  ('static const _ns = packageName;', "static const _ns = 'com.leadaxe.lxbox';"),
+              ],
+          }
+          for filename, replacements in changes.items():
+              path = Path(filename)
+              source = path.read_text(encoding="utf-8")
+              for expected, replacement in replacements:
+                  if source.count(expected) != 1:
+                      raise SystemExit(f"Cannot apply engineering package identity in {filename}")
+                  source = source.replace(expected, replacement, 1)
+              path.write_text(source, encoding="utf-8")
+          PY
+          flutter build apk --debug --no-pub --target-platform android-arm64
+          mkdir -p ../engineering-side
+          cp build/app/outputs/flutter-apk/app-debug.apk ../engineering-side/LxBox-awg-rc13-side-by-side-arm64-debug.apk
+          (
+            cd ../engineering-side
+            sha256sum LxBox-awg-rc13-side-by-side-arm64-debug.apk > SHA256SUMS
+            printf 'LxBox %s\nCore %s\nCI %s\nPackage %s\n' \
+              "$APP_SOURCE_REVISION" "$CORE_REVISION" "$GITHUB_SHA" com.leadaxe.lxbox.awgrc13 > revisions.txt
+          )
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lxbox-awg-rc13-side-by-side-arm64-debug
+          path: engineering-side/
+          if-no-files-found: error
+          retention-days: 7

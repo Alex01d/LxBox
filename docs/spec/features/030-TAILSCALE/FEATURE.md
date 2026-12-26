@@ -206,6 +206,9 @@ independently of live device reachability.
 In the node's Source, `wireguard_dialer` selects the UDP path,
 `derp_dialer` selects the relay path, and the node's normal detour configures
 the control connection. Each data dialer can select a different outbound.
+Use a UDP-capable outbound for the WireGuard data dialer. A DERP detour also
+needs a DERP region or an explicit relay list. Existing AWG profiles inherit
+the shared detour when a dedicated data dialer is absent.
 `underlay_mode: "derp"` limits the peer transport to DERP. Apply a profile
 only with a core that supports it. Rejection preserves the last good config.
 
@@ -214,7 +217,7 @@ suffixes. It routes them through the selected endpoint throughout login,
 logout and outages. AWG settings and this preset use portable backup format 5.
 The app keeps the node's device identity in local storage.
 
-[Android core 1.15 implementation and validation](../../tasks/822-tailscale-awg-core-1-15-android.md)
+[Android core 1.15 implementation and validation](../../tasks/823-tailscale-awg-core-1-15-android.md)
 
 ## Controlled parameters
 
