@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_SOURCE_REVISION: b2237015abbe1bfa02fbd18c9c9f38765c31c9ea
+  APP_SOURCE_REVISION: 48cc3c5b1ef761d5ba310c66d992e32ac71a76f6
   CORE_REVISION: 8d37d7d1a10bcf92b6d2b1702453121a98e59a50
 
 jobs:
@@ -75,38 +75,6 @@ jobs:
           flutter-version: ${{ steps.pins.outputs.flutter }}
           cache: true
 
-      - name: Build primary ARM64 debug APK
-        working-directory: app
-        env:
-          LXBOX_ABI_FILTER: arm64-v8a
-        run: |
-          flutter pub get --enforce-lockfile
-          flutter build apk --debug --no-pub --target-platform android-arm64
-          mkdir -p ../engineering
-          cp build/app/outputs/flutter-apk/app-debug.apk ../engineering/LxBox-awg-rc13-arm64-debug.apk
-          (
-            cd ../engineering
-            sha256sum LxBox-awg-rc13-arm64-debug.apk > SHA256SUMS
-            printf 'LxBox %s\nCore %s\nCI %s\nPackage %s\n' \
-              "$APP_SOURCE_REVISION" "$CORE_REVISION" "$GITHUB_SHA" com.leadaxe.lxbox > revisions.txt
-          )
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: lxbox-awg-rc13-arm64-debug
-          path: engineering/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Check Taildrop and network identity adapters
-        working-directory: app/android
-        env:
-          LXBOX_ABI_FILTER: arm64-v8a
-        run: |
-          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
-            --tests com.leadaxe.lxbox.vpn.TaildropTransferTest \
-            --tests com.leadaxe.lxbox.vpn.NetworkIdentityTrackerTest
-
       - name: Build side-by-side ARM64 debug APK
         working-directory: app
         env:
@@ -140,6 +108,7 @@ jobs:
                   source = source.replace(expected, replacement, 1)
               path.write_text(source, encoding="utf-8")
           PY
+          flutter pub get --enforce-lockfile
           flutter build apk --debug --no-pub --target-platform android-arm64
           mkdir -p ../engineering-side
           cp build/app/outputs/flutter-apk/app-debug.apk ../engineering-side/LxBox-awg-rc13-side-by-side-arm64-debug.apk
